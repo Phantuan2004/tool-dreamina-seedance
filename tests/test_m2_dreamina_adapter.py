@@ -1,0 +1,322 @@
+"""Milestone 2 unit tests for Dreamina CLI detector, runner, parser, capability, and adapter."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from dreamina_controller.adapters.dreamina import (
+    CliAuthRequiredError,
+    CliConfirmationRequiredError,
+    CliExecutionError,
+    CliIncompleteOperationError,
+    CliInvalidInputError,
+    CliNotFoundError,
+    CliOutputParseError,
+    CliPolicyBlockedError,
+    CliTimeoutError,
+    DreaminaAdapter,
+    ProcessExecutionResult,
+    detect_cli_executable,
+    parse_video_models,
+    validate_video_request,
+)
+from dreamina_controller.adapters.dreamina.output_parser import parse_envelope, raise_for_error
+
+
+SAMPLE_MODEL_LS_DATA = {
+    "items": [
+        {"type": "video", "model": "veo_3.1", "displayName": "Veo 3.1", "modes": []},
+        {
+            "type": "video",
+            "model": "seedance_2.0",
+            "displayName": "Dreamina Seedance 2.0",
+            "aliases": ["seedance2.0"],
+            "modes": [
+                {
+                    "name": "t2v",
+                    "flags": [
+                        {"flag": "--prompt", "required": True, "minLength": 1, "maxLength": 4000},
+                        {"flag": "--ratio", "required": True, "values": ["16:9", "9:16", "1:1"]},
+                        {"flag": "--resolution", "required": True, "values": ["480p", "720p", "1080p", "4K"]},
+                        {"flag": "--duration", "required": True, "min": 4, "max": 15, "step": 1},
+                        {"flag": "--count", "required": False, "min": 1, "max": 4},
+                    ],
+                    "references": {"min": 0, "max": 0, "types": []},
+                },
+                {
+                    "name": "first_last_frame",
+                    "flags": [
+                        {"flag": "--prompt", "required": False, "minLength": 0, "maxLength": 4000},
+                        {"flag": "--ratio", "required": True, "values": ["16:9", "9:16"]},
+                        {"flag": "--resolution", "required": True, "values": ["480p", "720p"]},
+                        {"flag": "--duration", "required": True, "min": 4, "max": 15, "step": 1},
+                    ],
+                    "references": {
+                        "min": 1,
+                        "max": 1,
+                        "types": [{"mediaType": "image", "min": 1, "max": 1}],
+                    },
+                },
+                {
+                    "name": "first_last_frame",
+                    "flags": [
+                        {"flag": "--prompt", "required": False, "minLength": 0, "maxLength": 4000},
+                        {"flag": "--ratio", "required": True, "values": ["16:9", "9:16"]},
+                        {"flag": "--resolution", "required": True, "values": ["480p", "720p"]},
+                        {"flag": "--duration", "required": True, "min": 4, "max": 15, "step": 1},
+                    ],
+                    "references": {
+                        "min": 2,
+                        "max": 2,
+                        "types": [{"mediaType": "image", "min": 2, "max": 2}],
+                    },
+                },
+            ],
+        },
+    ]
+}
+
+
+def _proc(returncode: int, payload: dict | str, stderr: str = "") -> subprocess.CompletedProcess[str]:
+    stdout = payload if isinstance(payload, str) else json.dumps(payload)
+    return subprocess.CompletedProcess(
+        args=["dreamina-canvas.exe"],
+        returncode=returncode,
+        stdout=stdout,
+        stderr=stderr,
+    )
+
+
+class TestDreaminaAdapter(unittest.TestCase):
+    def test_detect_missing_explicit_path_raises(self) -> None:
+        with self.assertRaises(CliNotFoundError):
+            detect_cli_executable("C:/definitely/missing/dreamina-canvas.exe")
+
+    def test_capability_filtering_and_validation(self) -> None:
+        specs = parse_video_models(SAMPLE_MODEL_LS_DATA, only_seedance=True)
+        self.assertEqual(len(specs), 1)
+        spec = specs[0]
+
+        # Case-insensitive resolution normalization ("4k" -> "4K")
+        validated = validate_video_request(
+            spec,
+            mode="t2v",
+            prompt="A monkey in the forest",
+            ratio="16:9",
+            resolution="4k",
+            duration=5,
+        )
+        self.assertEqual(validated.resolution, "4K")
+
+        # first_last_frame supports 1 or 2 image refs
+        flf = validate_video_request(
+            spec,
+            mode="first_last_frame",
+            prompt="",
+            ratio="16:9",
+            resolution="720p",
+            duration=5,
+            image_ref_count=2,
+        )
+        self.assertEqual(flf.mode, "first_last_frame")
+
+        # t2v rejects refs
+        with self.assertRaises(CliInvalidInputError):
+            validate_video_request(
+                spec,
+                mode="t2v",
+                prompt="Test",
+                ratio="16:9",
+                resolution="720p",
+                duration=5,
+                image_ref_count=1,
+            )
+
+        # Out-of-range duration rejected
+        with self.assertRaises(CliInvalidInputError):
+            validate_video_request(
+                spec,
+                mode="t2v",
+                prompt="Test",
+                ratio="16:9",
+                resolution="720p",
+                duration=30,
+            )
+
+    def test_error_mapping_across_exit_codes(self) -> None:
+        cases = [
+            (11, {"schemaVersion": "2", "ok": False, "error": {"code": 3, "message": "Auth required"}}, CliAuthRequiredError),
+            (2, {"schemaVersion": "2", "ok": False, "error": {"code": 2, "message": "Bad flag"}}, CliInvalidInputError),
+            (13, {"schemaVersion": "2", "ok": False, "error": {"code": 13, "message": "Policy block"}}, CliPolicyBlockedError),
+            (20, {"schemaVersion": "2", "ok": False, "error": {"code": 40012, "message": "Pending"}}, CliIncompleteOperationError),
+            (1, {"schemaVersion": "2", "ok": False, "error": {"code": 1, "message": "Network err"}}, CliExecutionError),
+        ]
+        for exit_code, payload, exc_cls in cases:
+            raw = ProcessExecutionResult(exit_code=exit_code, stdout=json.dumps(payload), stderr="", args=("test",))
+            env = parse_envelope(raw)
+            with self.assertRaises(exc_cls):
+                raise_for_error(raw, env)
+
+        # Exit 10 carries minimumCreditCeiling and partialData
+        raw10 = ProcessExecutionResult(
+            exit_code=10,
+            stdout=json.dumps(
+                {
+                    "schemaVersion": "2",
+                    "ok": False,
+                    "error": {"code": 40018, "message": "Approval required"},
+                    "creditConfirmation": {"reason": "unconfirmed", "minimumCreditCeiling": 120},
+                    "partialData": {"items": [{"nodeId": "node_1", "submitId": "sub_1"}]},
+                }
+            ),
+            stderr="",
+            args=("node", "create"),
+        )
+        with self.assertRaises(CliConfirmationRequiredError) as ctx10:
+            raise_for_error(raw10, parse_envelope(raw10))
+        self.assertEqual(ctx10.exception.minimum_credit_ceiling, 120)
+        self.assertEqual(ctx10.exception.partial_items[0]["nodeId"], "node_1")
+
+        # Invalid JSON raises CliOutputParseError
+        with self.assertRaises(CliOutputParseError):
+            parse_envelope(ProcessExecutionResult(exit_code=0, stdout="not-json", stderr="", args=("version",)))
+
+    @patch("dreamina_controller.adapters.dreamina.process_runner.subprocess.run")
+    def test_timeout_raises_cli_timeout_error(self, mock_run) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_exe = Path(tmp) / "dreamina-canvas.exe"
+            fake_exe.write_bytes(b"")
+            mock_run.side_effect = subprocess.TimeoutExpired(cmd="dreamina-canvas.exe", timeout=5)
+            adapter = DreaminaAdapter(cli_path=fake_exe, timeout_seconds=5)
+            with self.assertRaises(CliTimeoutError):
+                adapter.get_auth_status()
+
+    @patch("dreamina_controller.adapters.dreamina.process_runner.subprocess.run")
+    def test_adapter_connection_submit_poll_and_download(self, mock_run) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_exe = Path(tmp) / "dreamina-canvas.exe"
+            fake_exe.write_bytes(b"")
+            out_mp4 = Path(tmp) / "out" / "scene_001.mp4"
+
+            mock_run.side_effect = [
+                # 1. version
+                _proc(0, {"schemaVersion": "2", "ok": True, "data": {"version": "1.5.2"}}),
+                # 2. auth status
+                _proc(
+                    0,
+                    {
+                        "schemaVersion": "2",
+                        "ok": True,
+                        "data": {
+                            "loggedIn": True,
+                            "profile": "default",
+                            "region": "auto",
+                            "environment": "prod",
+                            "authMode": "oauth",
+                            "version": "1.5.2",
+                        },
+                    },
+                ),
+                # 3. auth account
+                _proc(
+                    0,
+                    {
+                        "schemaVersion": "2",
+                        "ok": True,
+                        "data": {"userId": 123, "displayName": "tester", "availableCredits": "1000", "isVip": True},
+                    },
+                ),
+                # 4. model ls --type video
+                _proc(0, {"schemaVersion": "2", "ok": True, "data": SAMPLE_MODEL_LS_DATA}),
+                # 5. submit_video_job (uses cached models!)
+                _proc(
+                    0,
+                    {
+                        "schemaVersion": "2",
+                        "ok": True,
+                        "data": {
+                            "node": {"projectId": "proj-uuid", "nodeId": "node_abc"},
+                            "submission": {
+                                "submitId": "11111111-2222-3333-4444-555555555555",
+                                "state": "accepted",
+                                "resources": [{"resourceId": "res-uuid-1"}],
+                            },
+                            "quote": {"maxCredits": 40, "confirmable": True, "confirmationRequired": False},
+                        },
+                        "meta": {"requestId": "req-1"},
+                    },
+                ),
+                # 6. query_operation (exit 20 allowed)
+                _proc(
+                    20,
+                    {
+                        "schemaVersion": "2",
+                        "ok": False,
+                        "data": {
+                            "operationRef": "11111111-2222-3333-4444-555555555555",
+                            "state": "running",
+                            "submissionOutcome": "accepted",
+                            "resources": [{"resourceId": "res-uuid-1", "state": "running"}],
+                        },
+                    },
+                ),
+                # 7. download_resource (contentType omitted as observed in live CLI)
+                _proc(
+                    0,
+                    {
+                        "schemaVersion": "2",
+                        "ok": True,
+                        "data": {
+                            "resourceId": "res-uuid-1",
+                            "path": str(out_mp4),
+                            "size": 4656983,
+                            "sha256": "deadbeef",
+                        },
+                    },
+                ),
+            ]
+
+            adapter = DreaminaAdapter(cli_path=fake_exe)
+            conn = adapter.check_connection()
+            self.assertTrue(conn.cli_found)
+            self.assertTrue(conn.logged_in)
+            self.assertTrue(conn.seedance_available)
+            self.assertEqual(conn.version_info.version, "1.5.2")  # type: ignore[union-attr]
+
+            sub = adapter.submit_video_job(
+                project_id="proj-uuid",
+                prompt="A cute monkey",
+                model="seedance2.0",
+                submit_id="11111111-2222-3333-4444-555555555555",
+                ratio="16:9",
+                resolution="720p",
+                duration=5,
+                approve_yes=True,
+            )
+            self.assertEqual(sub.node_id, "node_abc")
+            self.assertEqual(sub.submit_id, "11111111-2222-3333-4444-555555555555")
+            self.assertEqual(sub.resource_ids, ("res-uuid-1",))
+
+            op = adapter.query_operation(
+                project_id="proj-uuid",
+                submit_id="11111111-2222-3333-4444-555555555555",
+            )
+            self.assertEqual(op.state, "running")
+            self.assertEqual(op.resources[0].resource_id, "res-uuid-1")
+
+            dl = adapter.download_resource(
+                project_id="proj-uuid",
+                resource_id="res-uuid-1",
+                output_path=out_mp4,
+            )
+            self.assertEqual(dl.size, 4656983)
+            self.assertIsNone(dl.content_type)
+
+
+if __name__ == "__main__":
+    unittest.main()

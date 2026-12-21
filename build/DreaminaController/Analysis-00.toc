@@ -1,0 +1,2169 @@
+(['C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+  'tính\\Code\\tool-dreamina-seedance\\run_app.py'],
+ ['C:\\Users\\Tuan Izi\\OneDrive\\Máy tính\\Code\\tool-dreamina-seedance'],
+ [],
+ [('C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks',
+   -1000),
+  ('C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib',
+   -1000)],
+ {},
+ ['tkinter', '__main__'],
+ [],
+ False,
+ {},
+ 0,
+ [],
+ [],
+ '3.12.14 (main, Sep  1 2026, 14:17:39) [MSC v.1944 64 bit (AMD64)]',
+ [('pyi_rth_inspect',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks\\pyi_rth_inspect.py',
+   'PYSOURCE'),
+  ('pyi_rth_pyqt6',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks\\pyi_rth_pyqt6.py',
+   'PYSOURCE'),
+  ('pyi_rth_pkgutil',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks\\pyi_rth_pkgutil.py',
+   'PYSOURCE'),
+  ('pyi_rth_multiprocessing',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks\\pyi_rth_multiprocessing.py',
+   'PYSOURCE'),
+  ('run_app',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\run_app.py',
+   'PYSOURCE')],
+ [('subprocess',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\subprocess.py',
+   'PYMODULE'),
+  ('selectors',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\selectors.py',
+   'PYMODULE'),
+  ('contextlib',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\contextlib.py',
+   'PYMODULE'),
+  ('threading',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\threading.py',
+   'PYMODULE'),
+  ('_threading_local',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\_threading_local.py',
+   'PYMODULE'),
+  ('signal',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\signal.py',
+   'PYMODULE'),
+  ('_strptime',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\_strptime.py',
+   'PYMODULE'),
+  ('datetime',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\datetime.py',
+   'PYMODULE'),
+  ('_pydatetime',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\_pydatetime.py',
+   'PYMODULE'),
+  ('calendar',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\calendar.py',
+   'PYMODULE'),
+  ('argparse',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\argparse.py',
+   'PYMODULE'),
+  ('textwrap',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\textwrap.py',
+   'PYMODULE'),
+  ('shutil',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\shutil.py',
+   'PYMODULE'),
+  ('zipfile',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\zipfile\\__init__.py',
+   'PYMODULE'),
+  ('zipfile._path',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\zipfile\\_path\\__init__.py',
+   'PYMODULE'),
+  ('zipfile._path.glob',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\zipfile\\_path\\glob.py',
+   'PYMODULE'),
+  ('pathlib',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\pathlib.py',
+   'PYMODULE'),
+  ('urllib.parse',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\urllib\\parse.py',
+   'PYMODULE'),
+  ('urllib',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\urllib\\__init__.py',
+   'PYMODULE'),
+  ('ipaddress',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\ipaddress.py',
+   'PYMODULE'),
+  ('py_compile',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\py_compile.py',
+   'PYMODULE'),
+  ('importlib.machinery',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\importlib\\machinery.py',
+   'PYMODULE'),
+  ('importlib',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\importlib\\__init__.py',
+   'PYMODULE'),
+  ('importlib._bootstrap',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\importlib\\_bootstrap.py',
+   'PYMODULE'),
+  ('importlib._bootstrap_external',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\importlib\\_bootstrap_external.py',
+   'PYMODULE'),
+  ('importlib.metadata',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\importlib\\metadata\\__init__.py',
+   'PYMODULE'),
+  ('typing',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\typing.py',
+   'PYMODULE'),
+  ('importlib.abc',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\importlib\\abc.py',
+   'PYMODULE'),
+  ('importlib.resources.abc',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\importlib\\resources\\abc.py',
+   'PYMODULE'),
+  ('importlib.resources',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\importlib\\resources\\__init__.py',
+   'PYMODULE'),
+  ('importlib.resources._legacy',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\importlib\\resources\\_legacy.py',
+   'PYMODULE'),
+  ('importlib.resources._common',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\importlib\\resources\\_common.py',
+   'PYMODULE'),
+  ('importlib.resources._adapters',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\importlib\\resources\\_adapters.py',
+   'PYMODULE'),
+  ('tempfile',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\tempfile.py',
+   'PYMODULE'),
+  ('random',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\random.py',
+   'PYMODULE'),
+  ('statistics',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\statistics.py',
+   'PYMODULE'),
+  ('decimal',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\decimal.py',
+   'PYMODULE'),
+  ('_pydecimal',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\_pydecimal.py',
+   'PYMODULE'),
+  ('contextvars',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\contextvars.py',
+   'PYMODULE'),
+  ('fractions',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\fractions.py',
+   'PYMODULE'),
+  ('numbers',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\numbers.py',
+   'PYMODULE'),
+  ('hashlib',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\hashlib.py',
+   'PYMODULE'),
+  ('logging',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\logging\\__init__.py',
+   'PYMODULE'),
+  ('pickle',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\pickle.py',
+   'PYMODULE'),
+  ('pprint',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\pprint.py',
+   'PYMODULE'),
+  ('dataclasses',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\dataclasses.py',
+   'PYMODULE'),
+  ('_compat_pickle',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\_compat_pickle.py',
+   'PYMODULE'),
+  ('string',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\string.py',
+   'PYMODULE'),
+  ('bisect',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\bisect.py',
+   'PYMODULE'),
+  ('importlib._abc',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\importlib\\_abc.py',
+   'PYMODULE'),
+  ('importlib.metadata._itertools',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\importlib\\metadata\\_itertools.py',
+   'PYMODULE'),
+  ('importlib.metadata._functools',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\importlib\\metadata\\_functools.py',
+   'PYMODULE'),
+  ('importlib.metadata._collections',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\importlib\\metadata\\_collections.py',
+   'PYMODULE'),
+  ('importlib.metadata._meta',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\importlib\\metadata\\_meta.py',
+   'PYMODULE'),
+  ('importlib.metadata._adapters',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\importlib\\metadata\\_adapters.py',
+   'PYMODULE'),
+  ('importlib.metadata._text',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\importlib\\metadata\\_text.py',
+   'PYMODULE'),
+  ('email.message',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\email\\message.py',
+   'PYMODULE'),
+  ('email.policy',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\email\\policy.py',
+   'PYMODULE'),
+  ('email.contentmanager',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\email\\contentmanager.py',
+   'PYMODULE'),
+  ('email.quoprimime',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\email\\quoprimime.py',
+   'PYMODULE'),
+  ('email.headerregistry',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\email\\headerregistry.py',
+   'PYMODULE'),
+  ('email._header_value_parser',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\email\\_header_value_parser.py',
+   'PYMODULE'),
+  ('email.iterators',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\email\\iterators.py',
+   'PYMODULE'),
+  ('email.generator',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\email\\generator.py',
+   'PYMODULE'),
+  ('email._encoded_words',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\email\\_encoded_words.py',
+   'PYMODULE'),
+  ('base64',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\base64.py',
+   'PYMODULE'),
+  ('getopt',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\getopt.py',
+   'PYMODULE'),
+  ('email.charset',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\email\\charset.py',
+   'PYMODULE'),
+  ('email.encoders',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\email\\encoders.py',
+   'PYMODULE'),
+  ('email.base64mime',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\email\\base64mime.py',
+   'PYMODULE'),
+  ('email._policybase',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\email\\_policybase.py',
+   'PYMODULE'),
+  ('email.header',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\email\\header.py',
+   'PYMODULE'),
+  ('email.errors',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\email\\errors.py',
+   'PYMODULE'),
+  ('email.utils',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\email\\utils.py',
+   'PYMODULE'),
+  ('email._parseaddr',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\email\\_parseaddr.py',
+   'PYMODULE'),
+  ('socket',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\socket.py',
+   'PYMODULE'),
+  ('quopri',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\quopri.py',
+   'PYMODULE'),
+  ('inspect',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\inspect.py',
+   'PYMODULE'),
+  ('token',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\token.py',
+   'PYMODULE'),
+  ('dis',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\dis.py',
+   'PYMODULE'),
+  ('opcode',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\opcode.py',
+   'PYMODULE'),
+  ('ast',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\ast.py',
+   'PYMODULE'),
+  ('email',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\email\\__init__.py',
+   'PYMODULE'),
+  ('email.parser',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\email\\parser.py',
+   'PYMODULE'),
+  ('email.feedparser',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\email\\feedparser.py',
+   'PYMODULE'),
+  ('csv',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\csv.py',
+   'PYMODULE'),
+  ('importlib.readers',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\importlib\\readers.py',
+   'PYMODULE'),
+  ('importlib.resources.readers',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\importlib\\resources\\readers.py',
+   'PYMODULE'),
+  ('importlib.resources._itertools',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\importlib\\resources\\_itertools.py',
+   'PYMODULE'),
+  ('tokenize',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\tokenize.py',
+   'PYMODULE'),
+  ('struct',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\struct.py',
+   'PYMODULE'),
+  ('importlib.util',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\importlib\\util.py',
+   'PYMODULE'),
+  ('tarfile',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\tarfile.py',
+   'PYMODULE'),
+  ('gzip',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\gzip.py',
+   'PYMODULE'),
+  ('_compression',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\_compression.py',
+   'PYMODULE'),
+  ('lzma',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\lzma.py',
+   'PYMODULE'),
+  ('bz2',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\bz2.py',
+   'PYMODULE'),
+  ('fnmatch',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\fnmatch.py',
+   'PYMODULE'),
+  ('copy',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\copy.py',
+   'PYMODULE'),
+  ('gettext',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\gettext.py',
+   'PYMODULE'),
+  ('multiprocessing.spawn',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\multiprocessing\\spawn.py',
+   'PYMODULE'),
+  ('multiprocessing.resource_tracker',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\multiprocessing\\resource_tracker.py',
+   'PYMODULE'),
+  ('multiprocessing.util',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\multiprocessing\\util.py',
+   'PYMODULE'),
+  ('multiprocessing.forkserver',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\multiprocessing\\forkserver.py',
+   'PYMODULE'),
+  ('multiprocessing.connection',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\multiprocessing\\connection.py',
+   'PYMODULE'),
+  ('multiprocessing.resource_sharer',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\multiprocessing\\resource_sharer.py',
+   'PYMODULE'),
+  ('xmlrpc.client',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\xmlrpc\\client.py',
+   'PYMODULE'),
+  ('xmlrpc',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\xmlrpc\\__init__.py',
+   'PYMODULE'),
+  ('xml.parsers.expat',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\xml\\parsers\\expat.py',
+   'PYMODULE'),
+  ('xml.parsers',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\xml\\parsers\\__init__.py',
+   'PYMODULE'),
+  ('xml',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\xml\\__init__.py',
+   'PYMODULE'),
+  ('xml.sax.expatreader',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\xml\\sax\\expatreader.py',
+   'PYMODULE'),
+  ('xml.sax.saxutils',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\xml\\sax\\saxutils.py',
+   'PYMODULE'),
+  ('urllib.request',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\urllib\\request.py',
+   'PYMODULE'),
+  ('getpass',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\getpass.py',
+   'PYMODULE'),
+  ('nturl2path',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\nturl2path.py',
+   'PYMODULE'),
+  ('ftplib',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\ftplib.py',
+   'PYMODULE'),
+  ('netrc',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\netrc.py',
+   'PYMODULE'),
+  ('mimetypes',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\mimetypes.py',
+   'PYMODULE'),
+  ('http.cookiejar',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\http\\cookiejar.py',
+   'PYMODULE'),
+  ('http',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\http\\__init__.py',
+   'PYMODULE'),
+  ('ssl',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\ssl.py',
+   'PYMODULE'),
+  ('urllib.response',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\urllib\\response.py',
+   'PYMODULE'),
+  ('urllib.error',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\urllib\\error.py',
+   'PYMODULE'),
+  ('xml.sax',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\xml\\sax\\__init__.py',
+   'PYMODULE'),
+  ('xml.sax.handler',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\xml\\sax\\handler.py',
+   'PYMODULE'),
+  ('xml.sax._exceptions',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\xml\\sax\\_exceptions.py',
+   'PYMODULE'),
+  ('xml.sax.xmlreader',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\xml\\sax\\xmlreader.py',
+   'PYMODULE'),
+  ('http.client',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\http\\client.py',
+   'PYMODULE'),
+  ('hmac',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\hmac.py',
+   'PYMODULE'),
+  ('multiprocessing.context',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\multiprocessing\\context.py',
+   'PYMODULE'),
+  ('multiprocessing.popen_spawn_win32',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\multiprocessing\\popen_spawn_win32.py',
+   'PYMODULE'),
+  ('multiprocessing.popen_forkserver',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\multiprocessing\\popen_forkserver.py',
+   'PYMODULE'),
+  ('multiprocessing.popen_spawn_posix',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\multiprocessing\\popen_spawn_posix.py',
+   'PYMODULE'),
+  ('multiprocessing.popen_fork',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\multiprocessing\\popen_fork.py',
+   'PYMODULE'),
+  ('multiprocessing.sharedctypes',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\multiprocessing\\sharedctypes.py',
+   'PYMODULE'),
+  ('multiprocessing.heap',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\multiprocessing\\heap.py',
+   'PYMODULE'),
+  ('ctypes',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\ctypes\\__init__.py',
+   'PYMODULE'),
+  ('ctypes._endian',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\ctypes\\_endian.py',
+   'PYMODULE'),
+  ('multiprocessing.pool',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\multiprocessing\\pool.py',
+   'PYMODULE'),
+  ('multiprocessing.dummy',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\multiprocessing\\dummy\\__init__.py',
+   'PYMODULE'),
+  ('multiprocessing.dummy.connection',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\multiprocessing\\dummy\\connection.py',
+   'PYMODULE'),
+  ('queue',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\queue.py',
+   'PYMODULE'),
+  ('multiprocessing.queues',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\multiprocessing\\queues.py',
+   'PYMODULE'),
+  ('multiprocessing.synchronize',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\multiprocessing\\synchronize.py',
+   'PYMODULE'),
+  ('multiprocessing.managers',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\multiprocessing\\managers.py',
+   'PYMODULE'),
+  ('multiprocessing.shared_memory',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\multiprocessing\\shared_memory.py',
+   'PYMODULE'),
+  ('secrets',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\secrets.py',
+   'PYMODULE'),
+  ('multiprocessing.reduction',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\multiprocessing\\reduction.py',
+   'PYMODULE'),
+  ('multiprocessing.process',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\multiprocessing\\process.py',
+   'PYMODULE'),
+  ('runpy',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\runpy.py',
+   'PYMODULE'),
+  ('pkgutil',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\pkgutil.py',
+   'PYMODULE'),
+  ('zipimport',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\zipimport.py',
+   'PYMODULE'),
+  ('multiprocessing',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\multiprocessing\\__init__.py',
+   'PYMODULE'),
+  ('_pyi_rth_utils.qt',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyInstaller\\fake-modules\\_pyi_rth_utils\\qt.py',
+   'PYMODULE'),
+  ('_pyi_rth_utils',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyInstaller\\fake-modules\\_pyi_rth_utils\\__init__.py',
+   'PYMODULE'),
+  ('stringprep',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\stringprep.py',
+   'PYMODULE'),
+  ('tracemalloc',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\tracemalloc.py',
+   'PYMODULE'),
+  ('_py_abc',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\_py_abc.py',
+   'PYMODULE'),
+  ('dreamina_controller.app',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\app.py',
+   'PYMODULE'),
+  ('dreamina_controller',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\__init__.py',
+   'PYMODULE'),
+  ('dreamina_controller.ui',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\ui\\__init__.py',
+   'PYMODULE'),
+  ('dreamina_controller.ui.theme',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\ui\\theme.py',
+   'PYMODULE'),
+  ('dreamina_controller.models',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\models\\__init__.py',
+   'PYMODULE'),
+  ('dreamina_controller.models.project',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\models\\project.py',
+   'PYMODULE'),
+  ('dreamina_controller.models.generation_job',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\models\\generation_job.py',
+   'PYMODULE'),
+  ('json',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\json\\__init__.py',
+   'PYMODULE'),
+  ('json.encoder',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\json\\encoder.py',
+   'PYMODULE'),
+  ('json.decoder',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\json\\decoder.py',
+   'PYMODULE'),
+  ('json.scanner',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\json\\scanner.py',
+   'PYMODULE'),
+  ('dreamina_controller.models.asset',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\models\\asset.py',
+   'PYMODULE'),
+  ('dreamina_controller.ui.settings',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\ui\\settings.py',
+   'PYMODULE'),
+  ('dreamina_controller.ui.async_worker',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\ui\\async_worker.py',
+   'PYMODULE'),
+  ('dreamina_controller.core.events',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\core\\events.py',
+   'PYMODULE'),
+  ('dreamina_controller.core.config',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\core\\config.py',
+   'PYMODULE'),
+  ('PyQt6',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\__init__.py',
+   'PYMODULE'),
+  ('dreamina_controller.ui.project_editor',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\ui\\project_editor.py',
+   'PYMODULE'),
+  ('dreamina_controller.ui.main_window',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\ui\\main_window.py',
+   'PYMODULE'),
+  ('dreamina_controller.core.logger',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\core\\logger.py',
+   'PYMODULE'),
+  ('logging.handlers',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\logging\\handlers.py',
+   'PYMODULE'),
+  ('smtplib',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\smtplib.py',
+   'PYMODULE'),
+  ('dreamina_controller.core.database',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\core\\database.py',
+   'PYMODULE'),
+  ('sqlite3',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\sqlite3\\__init__.py',
+   'PYMODULE'),
+  ('sqlite3.dump',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\sqlite3\\dump.py',
+   'PYMODULE'),
+  ('sqlite3.__main__',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\sqlite3\\__main__.py',
+   'PYMODULE'),
+  ('code',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\code.py',
+   'PYMODULE'),
+  ('codeop',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\codeop.py',
+   'PYMODULE'),
+  ('sqlite3.dbapi2',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\sqlite3\\dbapi2.py',
+   'PYMODULE'),
+  ('dreamina_controller.ui.generation_monitor',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\ui\\generation_monitor.py',
+   'PYMODULE'),
+  ('dreamina_controller.ui.dashboard',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\ui\\dashboard.py',
+   'PYMODULE'),
+  ('dreamina_controller.services',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\services\\__init__.py',
+   'PYMODULE'),
+  ('dreamina_controller.services.recovery_service',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\services\\recovery_service.py',
+   'PYMODULE'),
+  ('dreamina_controller.scheduler.state_machine',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\scheduler\\state_machine.py',
+   'PYMODULE'),
+  ('dreamina_controller.repositories.job_repository',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\repositories\\job_repository.py',
+   'PYMODULE'),
+  ('dreamina_controller.scheduler.job_worker',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\scheduler\\job_worker.py',
+   'PYMODULE'),
+  ('uuid',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\uuid.py',
+   'PYMODULE'),
+  ('platform',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\platform.py',
+   'PYMODULE'),
+  ('dreamina_controller.services.project_service',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\services\\project_service.py',
+   'PYMODULE'),
+  ('dreamina_controller.services.generation_service',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\services\\generation_service.py',
+   'PYMODULE'),
+  ('dreamina_controller.scheduler.job_scheduler',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\scheduler\\job_scheduler.py',
+   'PYMODULE'),
+  ('concurrent.futures',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\concurrent\\futures\\__init__.py',
+   'PYMODULE'),
+  ('concurrent.futures.thread',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\concurrent\\futures\\thread.py',
+   'PYMODULE'),
+  ('concurrent.futures.process',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\concurrent\\futures\\process.py',
+   'PYMODULE'),
+  ('concurrent.futures._base',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\concurrent\\futures\\_base.py',
+   'PYMODULE'),
+  ('concurrent',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\concurrent\\__init__.py',
+   'PYMODULE'),
+  ('dreamina_controller.services.download_service',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\services\\download_service.py',
+   'PYMODULE'),
+  ('dreamina_controller.utils.media_probe',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\utils\\media_probe.py',
+   'PYMODULE'),
+  ('dreamina_controller.utils',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\utils\\__init__.py',
+   'PYMODULE'),
+  ('dreamina_controller.utils.file_manager',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\utils\\file_manager.py',
+   'PYMODULE'),
+  ('dreamina_controller.scheduler',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\scheduler\\__init__.py',
+   'PYMODULE'),
+  ('dreamina_controller.repositories',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\repositories\\__init__.py',
+   'PYMODULE'),
+  ('dreamina_controller.repositories.settings_repository',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\repositories\\settings_repository.py',
+   'PYMODULE'),
+  ('dreamina_controller.repositories.project_repository',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\repositories\\project_repository.py',
+   'PYMODULE'),
+  ('dreamina_controller.repositories.asset_repository',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\repositories\\asset_repository.py',
+   'PYMODULE'),
+  ('dreamina_controller.core',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\core\\__init__.py',
+   'PYMODULE'),
+  ('dreamina_controller.adapters.dreamina',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\adapters\\dreamina\\__init__.py',
+   'PYMODULE'),
+  ('dreamina_controller.adapters.dreamina.process_runner',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\adapters\\dreamina\\process_runner.py',
+   'PYMODULE'),
+  ('dreamina_controller.adapters.dreamina.output_parser',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\adapters\\dreamina\\output_parser.py',
+   'PYMODULE'),
+  ('dreamina_controller.adapters.dreamina.errors',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\adapters\\dreamina\\errors.py',
+   'PYMODULE'),
+  ('dreamina_controller.adapters.dreamina.detector',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\adapters\\dreamina\\detector.py',
+   'PYMODULE'),
+  ('dreamina_controller.adapters.dreamina.capability',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\adapters\\dreamina\\capability.py',
+   'PYMODULE'),
+  ('dreamina_controller.adapters.dreamina.adapter',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\adapters\\dreamina\\adapter.py',
+   'PYMODULE'),
+  ('dreamina_controller.adapters',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\adapters\\__init__.py',
+   'PYMODULE'),
+  ('__future__',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\__future__.py',
+   'PYMODULE')],
+ [('python312.dll',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\python312.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\plugins\\iconengines\\qsvgicon.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\plugins\\iconengines\\qsvgicon.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\plugins\\imageformats\\qwbmp.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\plugins\\imageformats\\qwbmp.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\plugins\\platforms\\qoffscreen.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\plugins\\platforms\\qoffscreen.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\plugins\\imageformats\\qsvg.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\plugins\\imageformats\\qsvg.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\plugins\\platforms\\qwindows.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\plugins\\platforms\\qwindows.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\plugins\\platforms\\qminimal.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\plugins\\platforms\\qminimal.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\plugins\\imageformats\\qico.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\plugins\\imageformats\\qico.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\plugins\\imageformats\\qjpeg.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\plugins\\imageformats\\qjpeg.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\plugins\\imageformats\\qtiff.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\plugins\\imageformats\\qtiff.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\plugins\\imageformats\\qicns.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\plugins\\imageformats\\qicns.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\plugins\\generic\\qtuiotouchplugin.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\plugins\\generic\\qtuiotouchplugin.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\plugins\\imageformats\\qwebp.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\plugins\\imageformats\\qwebp.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\plugins\\imageformats\\qtga.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\plugins\\imageformats\\qtga.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\plugins\\imageformats\\qgif.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\plugins\\imageformats\\qgif.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\bin\\opengl32sw.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\bin\\opengl32sw.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\plugins\\styles\\qmodernwindowsstyle.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\plugins\\styles\\qmodernwindowsstyle.dll',
+   'BINARY'),
+  ('select.pyd',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\DLLs\\select.pyd',
+   'EXTENSION'),
+  ('unicodedata.pyd',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\DLLs\\unicodedata.pyd',
+   'EXTENSION'),
+  ('_decimal.pyd',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\DLLs\\_decimal.pyd',
+   'EXTENSION'),
+  ('_hashlib.pyd',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\DLLs\\_hashlib.pyd',
+   'EXTENSION'),
+  ('_socket.pyd',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\DLLs\\_socket.pyd',
+   'EXTENSION'),
+  ('_lzma.pyd',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\DLLs\\_lzma.pyd',
+   'EXTENSION'),
+  ('_bz2.pyd',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\DLLs\\_bz2.pyd',
+   'EXTENSION'),
+  ('_multiprocessing.pyd',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\DLLs\\_multiprocessing.pyd',
+   'EXTENSION'),
+  ('pyexpat.pyd',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\DLLs\\pyexpat.pyd',
+   'EXTENSION'),
+  ('_ssl.pyd',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\DLLs\\_ssl.pyd',
+   'EXTENSION'),
+  ('_ctypes.pyd',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\DLLs\\_ctypes.pyd',
+   'EXTENSION'),
+  ('_queue.pyd',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\DLLs\\_queue.pyd',
+   'EXTENSION'),
+  ('PyQt6\\QtGui.pyd',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\QtGui.pyd',
+   'EXTENSION'),
+  ('PyQt6\\sip.cp312-win_amd64.pyd',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\sip.cp312-win_amd64.pyd',
+   'EXTENSION'),
+  ('PyQt6\\QtCore.pyd',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\QtCore.pyd',
+   'EXTENSION'),
+  ('_sqlite3.pyd',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\DLLs\\_sqlite3.pyd',
+   'EXTENSION'),
+  ('_uuid.pyd',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\DLLs\\_uuid.pyd',
+   'EXTENSION'),
+  ('_wmi.pyd',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\DLLs\\_wmi.pyd',
+   'EXTENSION'),
+  ('PyQt6\\QtWidgets.pyd',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\QtWidgets.pyd',
+   'EXTENSION'),
+  ('VCRUNTIME140.dll',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\VCRUNTIME140.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\bin\\Qt6Core.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\bin\\Qt6Core.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\bin\\Qt6Gui.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\bin\\Qt6Gui.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\bin\\Qt6Svg.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\bin\\Qt6Svg.dll',
+   'BINARY'),
+  ('VCRUNTIME140_1.dll',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\VCRUNTIME140_1.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\bin\\MSVCP140.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\bin\\MSVCP140.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\bin\\Qt6Network.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\bin\\Qt6Network.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\bin\\Qt6Widgets.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\bin\\Qt6Widgets.dll',
+   'BINARY'),
+  ('libcrypto-3-x64.dll',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\DLLs\\libcrypto-3-x64.dll',
+   'BINARY'),
+  ('libssl-3-x64.dll',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\DLLs\\libssl-3-x64.dll',
+   'BINARY'),
+  ('libffi-8.dll',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\DLLs\\libffi-8.dll',
+   'BINARY'),
+  ('python3.dll',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\python3.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\bin\\MSVCP140_2.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\bin\\MSVCP140_2.dll',
+   'BINARY'),
+  ('sqlite3.dll',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\DLLs\\sqlite3.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\bin\\VCRUNTIME140_1.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\bin\\VCRUNTIME140_1.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\bin\\MSVCP140_1.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\bin\\MSVCP140_1.dll',
+   'BINARY'),
+  ('PyQt6\\Qt6\\bin\\VCRUNTIME140.dll',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\bin\\VCRUNTIME140.dll',
+   'BINARY')],
+ [],
+ [],
+ [('PyQt6\\Qt6\\translations\\qt_help_pt_BR.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_pt_BR.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_tr.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_tr.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_gd.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_gd.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_zh_TW.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_zh_TW.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_zh_CN.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_zh_CN.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_it.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_it.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_ar.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_ar.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_sl.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_sl.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_ru.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_ru.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_sk.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_sk.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_kk.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_kk.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_gl.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_gl.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_he.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_he.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_pt_BR.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_pt_BR.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_ja.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_ja.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_es.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_es.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_tr.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_tr.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_ka.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_ka.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_fa.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_fa.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_nl.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_nl.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_lv.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_lv.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_ca.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_ca.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_es.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_es.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_ka.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_ka.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_ru.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_ru.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_hr.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_hr.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_pt_BR.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_pt_BR.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_ar.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_ar.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_ko.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_ko.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_fr.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_fr.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_gd.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_gd.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_sv.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_sv.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_kk.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_kk.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_da.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_da.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_cs.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_cs.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_lv.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_lv.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_ka.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_ka.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_pl.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_pl.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_bg.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_bg.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_hr.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_hr.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_de.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_de.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_cs.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_cs.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_pt_PT.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_pt_PT.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_nn.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_nn.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_da.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_da.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_lg.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_lg.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_es.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_es.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_nn.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_nn.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_zh_CN.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_zh_CN.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_ja.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_ja.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_ca.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_ca.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_en.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_en.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_uk.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_uk.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_nl.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_nl.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_ko.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_ko.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_en.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_en.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_uk.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_uk.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_lt.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_lt.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_fa.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_fa.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_en.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_en.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_it.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_it.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_bg.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_bg.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_de.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_de.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_bg.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_bg.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_fi.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_fi.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_de.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_de.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_hr.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_hr.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_nn.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_nn.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_tr.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_tr.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_kk.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_kk.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_fi.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_fi.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_zh_TW.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_zh_TW.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_it.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_it.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_pl.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_pl.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_hu.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_hu.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_ca.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_ca.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_ru.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_ru.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_ko.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_ko.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_lg.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_lg.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_he.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_he.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_da.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_da.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_cs.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_cs.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_fr.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_fr.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_ar.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_ar.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_gl.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_gl.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_fr.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_fr.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_pl.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_pl.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_sl.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_sl.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_zh_CN.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_zh_CN.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_hu.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_hu.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_nl.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_nl.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_hu.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_hu.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_ja.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_ja.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qtbase_zh_TW.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qtbase_zh_TW.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_sk.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_sk.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_sv.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_sv.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_uk.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_uk.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_sv.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_sv.qm',
+   'DATA'),
+  ('PyQt6\\Qt6\\translations\\qt_help_sk.qm',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyQt6\\Qt6\\translations\\qt_help_sk.qm',
+   'DATA'),
+  ('base_library.zip',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\build\\DreaminaController\\base_library.zip',
+   'DATA')],
+ [('_weakrefset',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\_weakrefset.py',
+   'PYMODULE'),
+  ('enum',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\enum.py',
+   'PYMODULE'),
+  ('encodings.zlib_codec',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\zlib_codec.py',
+   'PYMODULE'),
+  ('encodings.uu_codec',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\uu_codec.py',
+   'PYMODULE'),
+  ('encodings.utf_8_sig',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\utf_8_sig.py',
+   'PYMODULE'),
+  ('encodings.utf_8',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\utf_8.py',
+   'PYMODULE'),
+  ('encodings.utf_7',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\utf_7.py',
+   'PYMODULE'),
+  ('encodings.utf_32_le',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\utf_32_le.py',
+   'PYMODULE'),
+  ('encodings.utf_32_be',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\utf_32_be.py',
+   'PYMODULE'),
+  ('encodings.utf_32',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\utf_32.py',
+   'PYMODULE'),
+  ('encodings.utf_16_le',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\utf_16_le.py',
+   'PYMODULE'),
+  ('encodings.utf_16_be',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\utf_16_be.py',
+   'PYMODULE'),
+  ('encodings.utf_16',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\utf_16.py',
+   'PYMODULE'),
+  ('encodings.unicode_escape',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\unicode_escape.py',
+   'PYMODULE'),
+  ('encodings.undefined',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\undefined.py',
+   'PYMODULE'),
+  ('encodings.tis_620',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\tis_620.py',
+   'PYMODULE'),
+  ('encodings.shift_jisx0213',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\shift_jisx0213.py',
+   'PYMODULE'),
+  ('encodings.shift_jis_2004',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\shift_jis_2004.py',
+   'PYMODULE'),
+  ('encodings.shift_jis',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\shift_jis.py',
+   'PYMODULE'),
+  ('encodings.rot_13',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\rot_13.py',
+   'PYMODULE'),
+  ('encodings.raw_unicode_escape',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\raw_unicode_escape.py',
+   'PYMODULE'),
+  ('encodings.quopri_codec',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\quopri_codec.py',
+   'PYMODULE'),
+  ('encodings.punycode',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\punycode.py',
+   'PYMODULE'),
+  ('encodings.ptcp154',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\ptcp154.py',
+   'PYMODULE'),
+  ('encodings.palmos',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\palmos.py',
+   'PYMODULE'),
+  ('encodings.oem',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\oem.py',
+   'PYMODULE'),
+  ('encodings.mbcs',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\mbcs.py',
+   'PYMODULE'),
+  ('encodings.mac_turkish',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\mac_turkish.py',
+   'PYMODULE'),
+  ('encodings.mac_romanian',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\mac_romanian.py',
+   'PYMODULE'),
+  ('encodings.mac_roman',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\mac_roman.py',
+   'PYMODULE'),
+  ('encodings.mac_latin2',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\mac_latin2.py',
+   'PYMODULE'),
+  ('encodings.mac_iceland',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\mac_iceland.py',
+   'PYMODULE'),
+  ('encodings.mac_greek',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\mac_greek.py',
+   'PYMODULE'),
+  ('encodings.mac_farsi',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\mac_farsi.py',
+   'PYMODULE'),
+  ('encodings.mac_cyrillic',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\mac_cyrillic.py',
+   'PYMODULE'),
+  ('encodings.mac_croatian',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\mac_croatian.py',
+   'PYMODULE'),
+  ('encodings.mac_arabic',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\mac_arabic.py',
+   'PYMODULE'),
+  ('encodings.latin_1',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\latin_1.py',
+   'PYMODULE'),
+  ('encodings.kz1048',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\kz1048.py',
+   'PYMODULE'),
+  ('encodings.koi8_u',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\koi8_u.py',
+   'PYMODULE'),
+  ('encodings.koi8_t',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\koi8_t.py',
+   'PYMODULE'),
+  ('encodings.koi8_r',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\koi8_r.py',
+   'PYMODULE'),
+  ('encodings.johab',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\johab.py',
+   'PYMODULE'),
+  ('encodings.iso8859_9',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\iso8859_9.py',
+   'PYMODULE'),
+  ('encodings.iso8859_8',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\iso8859_8.py',
+   'PYMODULE'),
+  ('encodings.iso8859_7',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\iso8859_7.py',
+   'PYMODULE'),
+  ('encodings.iso8859_6',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\iso8859_6.py',
+   'PYMODULE'),
+  ('encodings.iso8859_5',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\iso8859_5.py',
+   'PYMODULE'),
+  ('encodings.iso8859_4',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\iso8859_4.py',
+   'PYMODULE'),
+  ('encodings.iso8859_3',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\iso8859_3.py',
+   'PYMODULE'),
+  ('encodings.iso8859_2',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\iso8859_2.py',
+   'PYMODULE'),
+  ('encodings.iso8859_16',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\iso8859_16.py',
+   'PYMODULE'),
+  ('encodings.iso8859_15',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\iso8859_15.py',
+   'PYMODULE'),
+  ('encodings.iso8859_14',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\iso8859_14.py',
+   'PYMODULE'),
+  ('encodings.iso8859_13',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\iso8859_13.py',
+   'PYMODULE'),
+  ('encodings.iso8859_11',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\iso8859_11.py',
+   'PYMODULE'),
+  ('encodings.iso8859_10',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\iso8859_10.py',
+   'PYMODULE'),
+  ('encodings.iso8859_1',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\iso8859_1.py',
+   'PYMODULE'),
+  ('encodings.iso2022_kr',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\iso2022_kr.py',
+   'PYMODULE'),
+  ('encodings.iso2022_jp_ext',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\iso2022_jp_ext.py',
+   'PYMODULE'),
+  ('encodings.iso2022_jp_3',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\iso2022_jp_3.py',
+   'PYMODULE'),
+  ('encodings.iso2022_jp_2004',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\iso2022_jp_2004.py',
+   'PYMODULE'),
+  ('encodings.iso2022_jp_2',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\iso2022_jp_2.py',
+   'PYMODULE'),
+  ('encodings.iso2022_jp_1',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\iso2022_jp_1.py',
+   'PYMODULE'),
+  ('encodings.iso2022_jp',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\iso2022_jp.py',
+   'PYMODULE'),
+  ('encodings.idna',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\idna.py',
+   'PYMODULE'),
+  ('encodings.hz',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\hz.py',
+   'PYMODULE'),
+  ('encodings.hp_roman8',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\hp_roman8.py',
+   'PYMODULE'),
+  ('encodings.hex_codec',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\hex_codec.py',
+   'PYMODULE'),
+  ('encodings.gbk',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\gbk.py',
+   'PYMODULE'),
+  ('encodings.gb2312',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\gb2312.py',
+   'PYMODULE'),
+  ('encodings.gb18030',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\gb18030.py',
+   'PYMODULE'),
+  ('encodings.euc_kr',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\euc_kr.py',
+   'PYMODULE'),
+  ('encodings.euc_jp',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\euc_jp.py',
+   'PYMODULE'),
+  ('encodings.euc_jisx0213',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\euc_jisx0213.py',
+   'PYMODULE'),
+  ('encodings.euc_jis_2004',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\euc_jis_2004.py',
+   'PYMODULE'),
+  ('encodings.cp950',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp950.py',
+   'PYMODULE'),
+  ('encodings.cp949',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp949.py',
+   'PYMODULE'),
+  ('encodings.cp932',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp932.py',
+   'PYMODULE'),
+  ('encodings.cp875',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp875.py',
+   'PYMODULE'),
+  ('encodings.cp874',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp874.py',
+   'PYMODULE'),
+  ('encodings.cp869',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp869.py',
+   'PYMODULE'),
+  ('encodings.cp866',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp866.py',
+   'PYMODULE'),
+  ('encodings.cp865',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp865.py',
+   'PYMODULE'),
+  ('encodings.cp864',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp864.py',
+   'PYMODULE'),
+  ('encodings.cp863',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp863.py',
+   'PYMODULE'),
+  ('encodings.cp862',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp862.py',
+   'PYMODULE'),
+  ('encodings.cp861',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp861.py',
+   'PYMODULE'),
+  ('encodings.cp860',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp860.py',
+   'PYMODULE'),
+  ('encodings.cp858',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp858.py',
+   'PYMODULE'),
+  ('encodings.cp857',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp857.py',
+   'PYMODULE'),
+  ('encodings.cp856',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp856.py',
+   'PYMODULE'),
+  ('encodings.cp855',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp855.py',
+   'PYMODULE'),
+  ('encodings.cp852',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp852.py',
+   'PYMODULE'),
+  ('encodings.cp850',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp850.py',
+   'PYMODULE'),
+  ('encodings.cp775',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp775.py',
+   'PYMODULE'),
+  ('encodings.cp737',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp737.py',
+   'PYMODULE'),
+  ('encodings.cp720',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp720.py',
+   'PYMODULE'),
+  ('encodings.cp500',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp500.py',
+   'PYMODULE'),
+  ('encodings.cp437',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp437.py',
+   'PYMODULE'),
+  ('encodings.cp424',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp424.py',
+   'PYMODULE'),
+  ('encodings.cp273',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp273.py',
+   'PYMODULE'),
+  ('encodings.cp1258',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp1258.py',
+   'PYMODULE'),
+  ('encodings.cp1257',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp1257.py',
+   'PYMODULE'),
+  ('encodings.cp1256',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp1256.py',
+   'PYMODULE'),
+  ('encodings.cp1255',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp1255.py',
+   'PYMODULE'),
+  ('encodings.cp1254',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp1254.py',
+   'PYMODULE'),
+  ('encodings.cp1253',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp1253.py',
+   'PYMODULE'),
+  ('encodings.cp1252',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp1252.py',
+   'PYMODULE'),
+  ('encodings.cp1251',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp1251.py',
+   'PYMODULE'),
+  ('encodings.cp1250',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp1250.py',
+   'PYMODULE'),
+  ('encodings.cp1140',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp1140.py',
+   'PYMODULE'),
+  ('encodings.cp1125',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp1125.py',
+   'PYMODULE'),
+  ('encodings.cp1026',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp1026.py',
+   'PYMODULE'),
+  ('encodings.cp1006',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp1006.py',
+   'PYMODULE'),
+  ('encodings.cp037',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\cp037.py',
+   'PYMODULE'),
+  ('encodings.charmap',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\charmap.py',
+   'PYMODULE'),
+  ('encodings.bz2_codec',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\bz2_codec.py',
+   'PYMODULE'),
+  ('encodings.big5hkscs',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\big5hkscs.py',
+   'PYMODULE'),
+  ('encodings.big5',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\big5.py',
+   'PYMODULE'),
+  ('encodings.base64_codec',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\base64_codec.py',
+   'PYMODULE'),
+  ('encodings.ascii',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\ascii.py',
+   'PYMODULE'),
+  ('encodings.aliases',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\aliases.py',
+   'PYMODULE'),
+  ('encodings',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\encodings\\__init__.py',
+   'PYMODULE'),
+  ('stat',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\stat.py',
+   'PYMODULE'),
+  ('sre_parse',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\sre_parse.py',
+   'PYMODULE'),
+  ('codecs',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\codecs.py',
+   'PYMODULE'),
+  ('genericpath',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\genericpath.py',
+   'PYMODULE'),
+  ('reprlib',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\reprlib.py',
+   'PYMODULE'),
+  ('locale',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\locale.py',
+   'PYMODULE'),
+  ('operator',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\operator.py',
+   'PYMODULE'),
+  ('posixpath',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\posixpath.py',
+   'PYMODULE'),
+  ('types',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\types.py',
+   'PYMODULE'),
+  ('copyreg',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\copyreg.py',
+   'PYMODULE'),
+  ('weakref',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\weakref.py',
+   'PYMODULE'),
+  ('keyword',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\keyword.py',
+   'PYMODULE'),
+  ('io',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\io.py',
+   'PYMODULE'),
+  ('linecache',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\linecache.py',
+   'PYMODULE'),
+  ('functools',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\functools.py',
+   'PYMODULE'),
+  ('warnings',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\warnings.py',
+   'PYMODULE'),
+  ('sre_compile',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\sre_compile.py',
+   'PYMODULE'),
+  ('ntpath',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\ntpath.py',
+   'PYMODULE'),
+  ('collections.abc',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\collections\\abc.py',
+   'PYMODULE'),
+  ('collections',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\collections\\__init__.py',
+   'PYMODULE'),
+  ('traceback',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\traceback.py',
+   'PYMODULE'),
+  ('os',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\os.py',
+   'PYMODULE'),
+  ('_collections_abc',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\_collections_abc.py',
+   'PYMODULE'),
+  ('abc',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\abc.py',
+   'PYMODULE'),
+  ('sre_constants',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\sre_constants.py',
+   'PYMODULE'),
+  ('heapq',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\heapq.py',
+   'PYMODULE'),
+  ('re._parser',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\re\\_parser.py',
+   'PYMODULE'),
+  ('re._constants',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\re\\_constants.py',
+   'PYMODULE'),
+  ('re._compiler',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\re\\_compiler.py',
+   'PYMODULE'),
+  ('re._casefix',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\re\\_casefix.py',
+   'PYMODULE'),
+  ('re',
+   'C:\\Users\\Tuan '
+   'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\re\\__init__.py',
+   'PYMODULE')])
