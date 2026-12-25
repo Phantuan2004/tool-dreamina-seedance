@@ -84,7 +84,7 @@ Quy ước nhãn kiểm chứng:
 | `dreamina-canvas auth login --non-interactive --format json` | **VERIFIED** | Dùng OAuth Device Flow. Trả `data.status: "authorization_required"` cùng `data.challenge` (`deviceCode`, `userCode`, `verificationUri`, `verificationUriComplete`, `pollSeconds`, `expiresAt`). Hỗ trợ `--no-browser` nếu không muốn CLI tự mở trình duyệt. |
 | `dreamina-canvas auth wait --device-code <deviceCode> --timeout 5m --format json` | **VERIFIED** | Chờ xác nhận OAuth trên trình duyệt. Trả `data.status: "logged_in"` khi xong; `error.code: 40011` nếu hết timeout chờ; `error.code: 40014` nếu challenge hết hạn. |
 | `dreamina-canvas auth refresh --format json` | **VERIFIED** (cú pháp) / **UNVERIFIED** (runtime) | Có trong `auth --help`. |
-| `dreamina-canvas auth logout --format json` | **VERIFIED** (cú pháp) / **UNVERIFIED** (runtime) | Có trong `auth --help`. |
+| `dreamina-canvas auth logout --format json` | **VERIFIED** (`schema`) / **UNVERIFIED** (runtime) | Xóa trạng thái đăng nhập local của profile hiện tại; exit codes `[0, 1]`, trả `data: { "loggedOut": true }`. |
 | Tự động lấy cookie/token trình duyệt | **UNSUPPORTED** | Nghiêm cấm theo quy tắc bảo mật và cơ chế keyring của CLI. |
 
 ---

@@ -119,6 +119,7 @@ uv pip install --python .\.venv\Scripts\python.exe -r requirements.txt
 
 ### Màn hình 1: `Dashboard` (Tổng quan)
 - Hiển thị trạng thái kết nối `Dreamina CLI Connection` (đã tìm thấy binary, phiên bản, sẵn sàng Seedance), trạng thái đăng nhập `Authentication Status`, tên tài khoản và số credit còn lại.
+- Hỗ trợ nút **`Sign In`** (mở hộp thoại ủy quyền OAuth chính thức trên trình duyệt, tự chờ xác nhận) và **`Sign Out`** ngay trên giao diện, không cần gõ lệnh terminal.
 - Hiển thị bộ đếm toàn cục: `Total Projects`, `Total Scenes`, `Completed`, `Processing`, `Pending`, `Failed / Unknown`, `Downloaded (Verified)`.
 - Danh sách `Projects`: nhấp đúp (**double-click**) vào một project để mở nhanh trong `Project Editor`.
 - Bấm `Refresh Status` để kiểm tra lại kết nối CLI và số dư tài khoản mới nhất.
@@ -152,7 +153,7 @@ Quy trình làm việc chuẩn cho một video nhiều cảnh:
   - `Manual Reset UNKNOWN -> PENDING`: Chỉ dùng sau khi bạn đã tự kiểm tra trên `Open Canvas Web` và chắc chắn cảnh đó chưa được tạo trên server.
 
 ### Màn hình 4: `Settings` (Cài đặt)
-- `Dreamina CLI Path`: Đường dẫn tới `dreamina-canvas.exe` (có nút `Auto-Detect` và `Test Connection`).
+- `Dreamina CLI Path`: Đường dẫn tới `dreamina-canvas.exe` (có nút `Auto-Detect`, `Test Connection`, **`Sign In`** và **`Sign Out`**).
 - `Concurrency Limit`: Số job chạy song song tối đa (mặc định `1` để an toàn credit/rate limit).
 - `Polling Interval`: Thời gian giữa các lần hỏi trạng thái CLI (mặc định `6s`, tối thiểu `5s`).
 - `CLI Timeout`: Thời gian chờ tối đa cho mỗi lệnh CLI (mặc định `120s`).

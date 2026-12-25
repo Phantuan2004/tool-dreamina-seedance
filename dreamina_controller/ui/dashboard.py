@@ -21,6 +21,7 @@ from dreamina_controller.adapters.dreamina import ConnectionStatus, DreaminaAdap
 from dreamina_controller.repositories import AssetRepository
 from dreamina_controller.services import ProjectService
 from dreamina_controller.ui.async_worker import run_in_background
+from dreamina_controller.ui.auth_dialog import run_login_dialog, run_logout_flow
 
 
 class DashboardWidget(QWidget):
@@ -33,6 +34,7 @@ class DashboardWidget(QWidget):
         project_service: ProjectService,
         asset_repo: AssetRepository,
         on_open_project: Callable[[int], None] | None = None,
+        on_auth_changed: Callable[[], None] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -40,6 +42,7 @@ class DashboardWidget(QWidget):
         self._project_service = project_service
         self._asset_repo = asset_repo
         self._on_open_project = on_open_project
+        self._on_auth_changed = on_auth_changed
         self._workers: list[QThread] = []
         self._checking_connection = False
 
@@ -55,6 +58,17 @@ class DashboardWidget(QWidget):
         title.setObjectName("PageTitle")
         header.addWidget(title)
         header.addStretch()
+
+        self.login_btn = QPushButton("Sign In")
+        self.login_btn.setObjectName("PrimaryButton")
+        self.login_btn.setEnabled(False)
+        self.login_btn.clicked.connect(self._handle_login)
+        header.addWidget(self.login_btn)
+
+        self.logout_btn = QPushButton("Sign Out")
+        self.logout_btn.setEnabled(False)
+        self.logout_btn.clicked.connect(self._handle_logout)
+        header.addWidget(self.logout_btn)
 
         self.refresh_btn = QPushButton("Refresh Status")
         self.refresh_btn.clicked.connect(self.refresh_all)
@@ -226,13 +240,37 @@ class DashboardWidget(QWidget):
         else:
             self.auth_status_lbl.setText("Not Signed In")
             self.auth_status_lbl.setStyleSheet("color: #D29922; font-weight: 600;")
-            self.account_detail_lbl.setText("Run 'dreamina-canvas auth login' in terminal")
+            self.account_detail_lbl.setText("Click 'Sign In' to authorize Dreamina CLI")
+
+        self.login_btn.setEnabled(status.cli_found and not status.logged_in)
+        self.logout_btn.setEnabled(status.cli_found and status.logged_in)
 
         if status.error_message:
             self.error_banner_lbl.setText(status.error_message)
             self.error_banner_lbl.show()
         else:
             self.error_banner_lbl.hide()
+
+    def _handle_login(self) -> None:
+        run_login_dialog(
+            self,
+            self._adapter,
+            on_authenticated=self._notify_auth_changed,
+        )
+
+    def _handle_logout(self) -> None:
+        run_logout_flow(
+            self,
+            self._adapter,
+            self._workers,
+            on_logged_out=self._notify_auth_changed,
+        )
+
+    def _notify_auth_changed(self) -> None:
+        if self._on_auth_changed is not None:
+            self._on_auth_changed()
+        else:
+            self.refresh_connection_async()
 
     def _handle_project_double_click(self, item: QListWidgetItem) -> None:
         project_id = item.data(Qt.ItemDataRole.UserRole)

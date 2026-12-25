@@ -276,6 +276,10 @@
    'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
    'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\ui\\async_worker.py',
    'PYMODULE'),
+  ('dreamina_controller.ui.auth_dialog',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\ui\\auth_dialog.py',
+   'PYMODULE'),
   ('dreamina_controller.ui.dashboard',
    'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
    'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\ui\\dashboard.py',

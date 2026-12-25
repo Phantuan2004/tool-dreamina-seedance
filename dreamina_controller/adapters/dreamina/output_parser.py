@@ -68,6 +68,23 @@ class AuthStatus:
 
 
 @dataclass(frozen=True, slots=True)
+class AuthChallenge:
+    device_code: str
+    user_code: str
+    verification_uri: str
+    verification_uri_complete: str | None = None
+    poll_seconds: int = 5
+    expires_at: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AuthLoginResult:
+    status: str
+    challenge: AuthChallenge | None = None
+    auth_status: AuthStatus | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class AccountInfo:
     user_id: int
     display_name: str | None
@@ -263,6 +280,44 @@ def parse_auth_status(data: dict[str, Any]) -> AuthStatus:
         expires_at=data.get("expiresAt"),
         credential_storage=data.get("credentialStorage"),
     )
+
+
+def parse_auth_login_result(data: dict[str, Any]) -> AuthLoginResult:
+    raw_challenge = data.get("challenge")
+    challenge = None
+    if isinstance(raw_challenge, dict) and raw_challenge.get("deviceCode"):
+        challenge = AuthChallenge(
+            device_code=str(raw_challenge["deviceCode"]),
+            user_code=str(raw_challenge.get("userCode") or ""),
+            verification_uri=str(raw_challenge.get("verificationUri") or ""),
+            verification_uri_complete=raw_challenge.get("verificationUriComplete"),
+            poll_seconds=int(raw_challenge.get("pollSeconds") or 5),
+            expires_at=raw_challenge.get("expiresAt"),
+        )
+
+    raw_state = data.get("state")
+    auth_state = None
+    if isinstance(raw_state, dict):
+        auth_state = AuthStatus(
+            logged_in=bool(raw_state.get("loggedIn", False)),
+            profile=str(data.get("profile") or "default"),
+            region=str(data.get("region") or "auto"),
+            environment=str(data.get("environment") or "prod"),
+            auth_mode=str(data.get("authMode") or "oauth"),
+            version=str(data.get("version") or ""),
+            expires_at=raw_state.get("expiresAt"),
+            credential_storage=raw_state.get("credentialStorage"),
+        )
+
+    return AuthLoginResult(
+        status=str(data.get("status") or ""),
+        challenge=challenge,
+        auth_status=auth_state,
+    )
+
+
+def parse_auth_logout_result(data: dict[str, Any]) -> bool:
+    return bool(data.get("loggedOut", False))
 
 
 def parse_account_info(data: dict[str, Any]) -> AccountInfo:

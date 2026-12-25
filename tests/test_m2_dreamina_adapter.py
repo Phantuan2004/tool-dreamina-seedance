@@ -317,6 +317,76 @@ class TestDreaminaAdapter(unittest.TestCase):
             self.assertEqual(dl.size, 4656983)
             self.assertIsNone(dl.content_type)
 
+    @patch("dreamina_controller.adapters.dreamina.process_runner.subprocess.run")
+    def test_auth_login_wait_and_logout(self, mock_run) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_exe = Path(tmp) / "dreamina-canvas.exe"
+            fake_exe.write_bytes(b"")
+            mock_run.side_effect = [
+                _proc(
+                    0,
+                    {
+                        "schemaVersion": "2",
+                        "ok": True,
+                        "data": {
+                            "status": "authorization_required",
+                            "challenge": {
+                                "deviceCode": "dev-123",
+                                "userCode": "ABCD-1234",
+                                "verificationUri": "https://dreamina.capcut.com/ai-tool/cli-auth-os",
+                                "verificationUriComplete": "https://dreamina.capcut.com/ai-tool/cli-auth-os?user_code=ABCD-1234",
+                                "pollSeconds": 5,
+                            },
+                        },
+                    },
+                ),
+                # 40011 returns pending without raising
+                _proc(
+                    1,
+                    {
+                        "schemaVersion": "2",
+                        "ok": False,
+                        "error": {"code": 40011, "message": "Wait budget elapsed"},
+                    },
+                ),
+                _proc(
+                    0,
+                    {
+                        "schemaVersion": "2",
+                        "ok": True,
+                        "data": {
+                            "status": "logged_in",
+                            "state": {"loggedIn": True, "credentialStorage": "keyring"},
+                            "profile": "default",
+                            "region": "auto",
+                            "environment": "prod",
+                            "authMode": "oauth",
+                            "version": "1.5.2",
+                        },
+                    },
+                ),
+                _proc(
+                    0,
+                    {"schemaVersion": "2", "ok": True, "data": {"loggedOut": True}},
+                ),
+            ]
+
+            adapter = DreaminaAdapter(cli_path=fake_exe)
+            login_res = adapter.start_login()
+            self.assertEqual(login_res.status, "authorization_required")
+            assert login_res.challenge is not None
+            self.assertEqual(login_res.challenge.user_code, "ABCD-1234")
+
+            pending_res = adapter.wait_for_login("dev-123", timeout_seconds=5)
+            self.assertEqual(pending_res.status, "pending")
+
+            done_res = adapter.wait_for_login("dev-123", timeout_seconds=5)
+            self.assertEqual(done_res.status, "logged_in")
+            assert done_res.auth_status is not None
+            self.assertTrue(done_res.auth_status.logged_in)
+
+            self.assertTrue(adapter.logout())
+
 
 if __name__ == "__main__":
     unittest.main()

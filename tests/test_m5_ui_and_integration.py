@@ -15,6 +15,8 @@ from PyQt6.QtWidgets import QApplication, QMessageBox
 
 from dreamina_controller.adapters.dreamina import (
     AccountInfo,
+    AuthChallenge,
+    AuthLoginResult,
     AuthStatus,
     CanvasInfo,
     CliVersionInfo,
@@ -30,7 +32,7 @@ from dreamina_controller.core.config import AppConfig
 from dreamina_controller.core.logger import shutdown_logging
 from dreamina_controller.models import JobStatus
 from dreamina_controller.services import PromptImportItem
-from dreamina_controller.ui import DARK_THEME_QSS, MainWindow
+from dreamina_controller.ui import DARK_THEME_QSS, AuthLoginDialog, MainWindow
 from dreamina_controller.utils import compute_sha256
 
 
@@ -308,6 +310,79 @@ class TestMilestone5UIAndIntegration(unittest.TestCase):
         # Critical rule: submit_video_job was NEVER called again for the recovered job!
         self.adapter.submit_video_job.assert_not_called()
         self.assertTrue((self.root / "outputs" / "crash" / "scene_001.mp4").is_file())
+
+    def test_ui_login_dialog_and_dashboard_logout(self) -> None:
+        # 1. Test AuthLoginDialog completes device flow asynchronously
+        self.adapter.start_login.return_value = AuthLoginResult(
+            status="authorization_required",
+            challenge=AuthChallenge(
+                device_code="dev-ui-1",
+                user_code="UI99-PASS",
+                verification_uri="https://dreamina.capcut.com/ai-tool/cli-auth-os",
+                verification_uri_complete="https://dreamina.capcut.com/ai-tool/cli-auth-os?user_code=UI99-PASS",
+            ),
+        )
+        self.adapter.wait_for_login.side_effect = [
+            AuthLoginResult(status="pending"),
+            AuthLoginResult(status="logged_in"),
+        ]
+
+        dlg = AuthLoginDialog(self.adapter, wait_chunk_seconds=1, max_wait_seconds=10)
+        dlg.show()
+        _pump_events_until(self.app, lambda: dlg.result() == dlg.DialogCode.Accepted, timeout=4.0)
+        self.assertEqual(dlg.code_lbl.text(), "User Code: UI99-PASS")
+        dlg.close()
+        dlg.deleteLater()
+        self.app.processEvents()
+
+        # 2. Test Dashboard Sign Out button transitions UI to Not Signed In
+        self.adapter.logout.return_value = True
+        logged_out_status = ConnectionStatus(
+            cli_found=True,
+            executable_path="C:/Users/Tuan Izi/bin/dreamina-canvas.exe",
+            version_info=CliVersionInfo(version="1.5.2"),
+            logged_in=False,
+            auth_status=AuthStatus(
+                logged_in=False,
+                profile="default",
+                region="auto",
+                environment="prod",
+                auth_mode="oauth",
+                version="1.5.2",
+            ),
+            error_message="Dreamina CLI is not logged in.",
+        )
+
+        ctx = build_application_context(self.config, adapter=self.adapter)
+        window = MainWindow(
+            config=ctx["config"],
+            db=ctx["db"],
+            event_bus=ctx["event_bus"],
+            adapter=ctx["adapter"],
+            project_service=ctx["project_service"],
+            generation_service=ctx["generation_service"],
+            download_service=ctx["download_service"],
+            recovery_service=ctx["recovery_service"],
+            scheduler=ctx["scheduler"],
+            job_repo=ctx["job_repo"],
+            asset_repo=ctx["asset_repo"],
+            settings_repo=ctx["settings_repo"],
+            auto_bootstrap=True,
+        )
+        _pump_events_until(self.app, lambda: window.dashboard_page.logout_btn.isEnabled())
+        self.assertFalse(window.dashboard_page.login_btn.isEnabled())
+
+        self.adapter.check_connection.return_value = logged_out_status
+        with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes):
+            window.dashboard_page._handle_logout()
+            _pump_events_until(self.app, lambda: window.dashboard_page.login_btn.isEnabled())
+
+        self.assertEqual(window.dashboard_page.auth_status_lbl.text(), "Not Signed In")
+        self.assertFalse(window.dashboard_page.logout_btn.isEnabled())
+        self.adapter.logout.assert_called_once()
+        window.close()
+        window.deleteLater()
+        self.app.processEvents()
 
 
 if __name__ == "__main__":

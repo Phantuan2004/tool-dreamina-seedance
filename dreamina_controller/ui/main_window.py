@@ -143,6 +143,7 @@ class MainWindow(QMainWindow):
             project_service=self._project_service,
             asset_repo=self._asset_repo,
             on_open_project=self._open_project_in_editor,
+            on_auth_changed=self._on_auth_changed,
         )
         self.project_editor_page = ProjectEditorWidget(
             config=self._config,
@@ -167,6 +168,7 @@ class MainWindow(QMainWindow):
             scheduler=self._scheduler,
             settings_repo=self._settings_repo,
             on_settings_saved=self._on_settings_saved,
+            on_auth_changed=self._on_auth_changed,
         )
 
         self.stack.addWidget(self.dashboard_page)
@@ -190,6 +192,8 @@ class MainWindow(QMainWindow):
             self.project_editor_page.refresh_scenes_only()
         elif index == 2:
             self.monitor_page.refresh_table()
+        elif index == 3 and self.settings_page.cli_version_lbl.text() == "-":
+            self.settings_page._test_connection()
 
     def _bootstrap_async(self) -> None:
         self.dashboard_page.refresh_all()
@@ -262,6 +266,11 @@ class MainWindow(QMainWindow):
         self.dashboard_page.refresh_connection_async()
         self.project_editor_page.load_capabilities_async()
         self.statusBar().showMessage("Settings saved and applied.")
+
+    def _on_auth_changed(self) -> None:
+        self.dashboard_page.refresh_connection_async()
+        self.project_editor_page.load_capabilities_async()
+        self.statusBar().showMessage("Authentication status updated.")
 
     def _on_bus_event(self, event_name: str, payload: dict) -> None:
         if event_name == "job.state_changed":

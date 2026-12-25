@@ -24,6 +24,8 @@ from dreamina_controller.adapters.dreamina.errors import (
 )
 from dreamina_controller.adapters.dreamina.output_parser import (
     AccountInfo,
+    AuthChallenge,
+    AuthLoginResult,
     AuthStatus,
     CanvasInfo,
     CliVersionInfo,
@@ -33,6 +35,8 @@ from dreamina_controller.adapters.dreamina.output_parser import (
     SubmissionResult,
     UploadedResource,
     parse_account_info,
+    parse_auth_login_result,
+    parse_auth_logout_result,
     parse_auth_status,
     parse_canvas_info,
     parse_download_result,
@@ -123,6 +127,41 @@ class DreaminaAdapter:
     def get_auth_status(self) -> AuthStatus:
         env = self._invoke(["auth", "status"], timeout_seconds=30)
         return parse_auth_status(env.data)
+
+    def start_login(self, *, force: bool = False, no_browser: bool = False) -> AuthLoginResult:
+        """Start official OAuth device authorization flow via Dreamina CLI."""
+        args = ["auth", "login"]
+        if force:
+            args.append("--force")
+        if no_browser:
+            args.append("--no-browser")
+        env = self._invoke(args, timeout_seconds=30)
+        return parse_auth_login_result(env.data)
+
+    def wait_for_login(self, device_code: str, *, timeout_seconds: int = 15) -> AuthLoginResult:
+        """Poll `auth wait` for up to timeout_seconds; returns pending if code 40011."""
+        if not device_code.strip():
+            raise CliInvalidInputError("device_code is required for auth wait.")
+        cli_timeout = max(5, int(timeout_seconds))
+        runner = self._runner(timeout_seconds=cli_timeout + 15)
+        exec_res = runner.run(
+            ["auth", "wait", "--device-code", device_code, "--timeout", f"{cli_timeout}s"],
+            timeout_seconds=cli_timeout + 15,
+        )
+        envelope = parse_envelope(exec_res)
+        if not envelope.ok and envelope.error.get("code") == 40011:
+            return AuthLoginResult(status="pending")
+        raise_for_error(exec_res, envelope)
+        with self._lock:
+            self._seedance_cache = None
+        return parse_auth_login_result(envelope.data)
+
+    def logout(self) -> bool:
+        """Sign out of the current CLI profile using official `auth logout`."""
+        env = self._invoke(["auth", "logout"], timeout_seconds=30)
+        with self._lock:
+            self._seedance_cache = None
+        return parse_auth_logout_result(env.data)
 
     def get_account(self) -> AccountInfo:
         env = self._invoke(["auth", "account"], timeout_seconds=30)

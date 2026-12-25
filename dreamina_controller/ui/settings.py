@@ -32,6 +32,7 @@ from dreamina_controller.core.config import AppConfig
 from dreamina_controller.repositories import SettingsRepository
 from dreamina_controller.scheduler import JobScheduler
 from dreamina_controller.ui.async_worker import run_in_background
+from dreamina_controller.ui.auth_dialog import run_login_dialog, run_logout_flow
 
 
 class SettingsWidget(QWidget):
@@ -45,6 +46,7 @@ class SettingsWidget(QWidget):
         scheduler: JobScheduler,
         settings_repo: SettingsRepository,
         on_settings_saved: Callable[[], None] | None = None,
+        on_auth_changed: Callable[[], None] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -53,6 +55,7 @@ class SettingsWidget(QWidget):
         self._scheduler = scheduler
         self._settings_repo = settings_repo
         self._on_settings_saved = on_settings_saved
+        self._on_auth_changed = on_auth_changed
         self._workers: list[QThread] = []
 
         self._build_ui()
@@ -89,16 +92,23 @@ class SettingsWidget(QWidget):
         cli_row.addWidget(auto_cli_btn)
         form.addRow("Dreamina CLI Path:", cli_row)
 
-        # Version & Auth status readout + Test Connection
+        # Version & Auth status readout + Test Connection / Sign In / Sign Out
         status_row = QHBoxLayout()
         self.cli_version_lbl = QLabel("-")
         self.auth_status_lbl = QLabel("-")
         self.test_conn_btn = QPushButton("Test Connection")
         self.test_conn_btn.clicked.connect(self._test_connection)
+        self.login_btn = QPushButton("Sign In")
+        self.login_btn.setObjectName("PrimaryButton")
+        self.login_btn.clicked.connect(self._handle_login)
+        self.logout_btn = QPushButton("Sign Out")
+        self.logout_btn.clicked.connect(self._handle_logout)
         status_row.addWidget(self.cli_version_lbl)
         status_row.addWidget(QLabel("  |  "))
         status_row.addWidget(self.auth_status_lbl, stretch=1)
         status_row.addWidget(self.test_conn_btn)
+        status_row.addWidget(self.login_btn)
+        status_row.addWidget(self.logout_btn)
         form.addRow("CLI & Auth Status:", status_row)
 
         # Concurrency & Polling & Timeout
@@ -228,6 +238,8 @@ class SettingsWidget(QWidget):
             else:
                 self.cli_version_lbl.setText("Not Found")
             self.auth_status_lbl.setText("Authenticated" if st.logged_in else (st.error_message or "Not Signed In"))
+            self.login_btn.setEnabled(st.cli_found and not st.logged_in)
+            self.logout_btn.setEnabled(st.cli_found and st.logged_in)
 
         def _fail(err: str) -> None:
             self.test_conn_btn.setEnabled(True)
@@ -241,3 +253,25 @@ class SettingsWidget(QWidget):
             on_error=_fail,
             active_workers=self._workers,
         )
+
+    def _handle_login(self) -> None:
+        self._adapter.set_cli_path(self.cli_path_edit.text().strip() or None)
+        run_login_dialog(
+            self,
+            self._adapter,
+            on_authenticated=self._on_auth_updated,
+        )
+
+    def _handle_logout(self) -> None:
+        self._adapter.set_cli_path(self.cli_path_edit.text().strip() or None)
+        run_logout_flow(
+            self,
+            self._adapter,
+            self._workers,
+            on_logged_out=self._on_auth_updated,
+        )
+
+    def _on_auth_updated(self) -> None:
+        self._test_connection()
+        if self._on_auth_changed is not None:
+            self._on_auth_changed()

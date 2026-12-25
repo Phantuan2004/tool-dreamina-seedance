@@ -27,6 +27,8 @@ from dreamina_controller.adapters.dreamina.errors import (
 )
 from dreamina_controller.adapters.dreamina.output_parser import (
     AccountInfo,
+    AuthChallenge,
+    AuthLoginResult,
     AuthStatus,
     CanvasInfo,
     CliEnvelope,
@@ -45,6 +47,8 @@ from dreamina_controller.adapters.dreamina.process_runner import (
 
 __all__ = [
     "AccountInfo",
+    "AuthChallenge",
+    "AuthLoginResult",
     "AuthStatus",
     "CanvasInfo",
     "CliAuthRequiredError",
