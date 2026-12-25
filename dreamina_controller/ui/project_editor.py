@@ -36,7 +36,7 @@ from dreamina_controller.models import GenerationJob, GenerationSettings, JobSta
 from dreamina_controller.repositories import AssetRepository
 from dreamina_controller.services import GenerationService, ProjectService, PromptImportItem
 from dreamina_controller.ui.async_worker import run_in_background
-from dreamina_controller.ui.theme import status_color
+from dreamina_controller.ui.theme import format_prompt_preview, status_color
 
 
 class ProjectEditorWidget(QWidget):
@@ -335,9 +335,11 @@ class ProjectEditorWidget(QWidget):
             out_name = Path(asset.file_path).name if asset and asset.verified else "-"
             cfg_summary = f"{s.mode} | {s.ratio} | {s.resolution} | {s.duration}s"
 
+            prompt_item = QTableWidgetItem(format_prompt_preview(job.prompt))
+            prompt_item.setToolTip(job.prompt)
             items = [
                 QTableWidgetItem(f"{job.scene_number:03d}"),
-                QTableWidgetItem(job.prompt),
+                prompt_item,
                 QTableWidgetItem(job.model),
                 QTableWidgetItem(cfg_summary),
                 QTableWidgetItem(job.status.value),

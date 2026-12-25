@@ -121,6 +121,51 @@ class TestMilestone3SchedulerAndRecovery(unittest.TestCase):
         edited = self.project_service.update_scene(jobs[0].id, prompt="Edited monkey prompt")
         self.assertEqual(edited.prompt, "Edited monkey prompt")
 
+    def test_txt_import_multiline_scene_blocks_and_plain_lines(self) -> None:
+        tmp = Path(self.tmp_dir.name)
+
+        # 1. Multi-line Scene blocks separated by blank line (requested layout)
+        block_file = tmp / "blocks.txt"
+        block_file.write_text(
+            "Scene 1: Rừng tre buổi sáng\n"
+            "Mục a: Chú khỉ đi bộ chậm\n"
+            "Mục b: Ánh nắng xuyên qua tán lá\n"
+            "\n"
+            "Scene 2:\n"
+            "Mục a: Khỉ trèo lên cây cao\n"
+            "Mục b: Góc máy từ dưới lên\n",
+            encoding="utf-8",
+        )
+        block_items = self.project_service.parse_prompts_file(block_file)
+        self.assertEqual(len(block_items), 2)
+        self.assertEqual(block_items[0].scene_number, 1)
+        self.assertEqual(
+            block_items[0].prompt,
+            "Rừng tre buổi sáng\nMục a: Chú khỉ đi bộ chậm\nMục b: Ánh nắng xuyên qua tán lá",
+        )
+        self.assertEqual(block_items[1].scene_number, 2)
+        self.assertEqual(
+            block_items[1].prompt,
+            "Mục a: Khỉ trèo lên cây cao\nMục b: Góc máy từ dưới lên",
+        )
+
+        # 2. Blank-line-separated blocks without Scene N: prefix
+        unnumbered_blocks = tmp / "unnumbered_blocks.txt"
+        unnumbered_blocks.write_text(
+            "Dòng 1A\nDòng 1B\n\nDòng 2A\nDòng 2B\n",
+            encoding="utf-8",
+        )
+        unnumbered_items = self.project_service.parse_prompts_file(unnumbered_blocks)
+        self.assertEqual(len(unnumbered_items), 2)
+        self.assertEqual(unnumbered_items[0].prompt, "Dòng 1A\nDòng 1B")
+        self.assertEqual(unnumbered_items[1].prompt, "Dòng 2A\nDòng 2B")
+
+        # 3. Plain single-line prompts without Scene N: or blank lines
+        plain_file = tmp / "plain.txt"
+        plain_file.write_text("Prompt A\nPrompt B\nPrompt C\n", encoding="utf-8")
+        plain_items = self.project_service.parse_prompts_file(plain_file)
+        self.assertEqual([i.prompt for i in plain_items], ["Prompt A", "Prompt B", "Prompt C"])
+
     def test_batch_concurrency_one_and_pause_resume(self) -> None:
         proj = self.project_service.create_project("Batch", self.tmp_dir.name)
         jobs = self.project_service.add_scenes(

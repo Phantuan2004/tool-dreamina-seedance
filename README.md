@@ -165,12 +165,25 @@ Quy trình làm việc chuẩn cho một video nhiều cảnh:
 ## 5. Định dạng file Import Prompt (TXT / CSV / JSON)
 
 ### 5.1. File `.txt`
-Mỗi dòng là một cảnh. Có thể viết prompt trần hoặc có tiền tố `Scene <số>:`:
+Hỗ trợ 2 bố cục linh hoạt:
+
+- **Bố cục phân cảnh nhiều dòng (khuyên dùng):** Các mục trong cùng một phân cảnh viết liền dòng nhau, mỗi phân cảnh bắt đầu bằng `Scene <số>:` và cách nhau ít nhất 1 dòng trống:
 
 ```text
-Scene 1: A cute monkey walking in a sunlit bamboo forest
-Scene 2: A monkey climbing a tall green tree
-A monkey eating a ripe yellow banana
+Scene 1: Khung cảnh rừng tre buổi sáng
+Mục a: Nhân vật chú khỉ con lông nâu
+Mục b: Góc máy trung cảnh, ánh nắng nhẹ
+
+Scene 2: Chú khỉ trèo cây
+Mục a: Chuyển động nhanh, theo dõi từ dưới lên
+Mục b: Độ phân giải nét, màu tự nhiên
+```
+
+- **Bố cục 1 dòng / 1 cảnh:** Nếu không có dòng trống ngăn cách (và mỗi dòng là 1 prompt riêng hoặc có tiền tố `Scene <số>:`), mỗi dòng sẽ được tính là một cảnh độc lập:
+
+```text
+A cute monkey walking in a sunlit bamboo forest
+A monkey climbing a tall green tree
 ```
 
 ### 5.2. File `.csv`

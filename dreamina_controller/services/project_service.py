@@ -19,7 +19,7 @@ from dreamina_controller.models import (
 from dreamina_controller.repositories import JobRepository, ProjectRepository
 
 
-SCENE_PREFIX_RE = re.compile(r"^\s*scene\s+\d+\s*[:.\-]\s*(.+)$", re.IGNORECASE)
+SCENE_HEADER_RE = re.compile(r"^\s*scene\s+(\d+)\s*[:.\-]?\s*(.*)$", re.IGNORECASE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -159,16 +159,67 @@ class ProjectService:
 
     @staticmethod
     def _parse_txt(text: str) -> list[PromptImportItem]:
+        """Parse TXT prompts supporting both multi-line Scene blocks and single-line lists."""
+        lines = text.splitlines()
+        if not any(line.strip() for line in lines):
+            return []
+
+        has_scene_headers = any(SCENE_HEADER_RE.match(line.strip()) for line in lines if line.strip())
+        has_blank_separator = ProjectService._has_internal_blank_lines(lines)
+
+        if not has_scene_headers and not has_blank_separator:
+            return [
+                PromptImportItem(prompt=line.strip())
+                for line in lines
+                if line.strip()
+            ]
+
         items: list[PromptImportItem] = []
-        for line in text.splitlines():
+        current_scene_num: int | None = None
+        current_lines: list[str] = []
+
+        def flush_current() -> None:
+            nonlocal current_scene_num, current_lines
+            if current_lines:
+                items.append(
+                    PromptImportItem(
+                        prompt="\n".join(current_lines),
+                        scene_number=current_scene_num,
+                    )
+                )
+            current_scene_num = None
+            current_lines = []
+
+        for line in lines:
             stripped = line.strip()
             if not stripped:
+                flush_current()
                 continue
-            match = SCENE_PREFIX_RE.match(stripped)
-            prompt = match.group(1).strip() if match else stripped
-            if prompt:
-                items.append(PromptImportItem(prompt=prompt))
+            header_match = SCENE_HEADER_RE.match(stripped)
+            if header_match:
+                flush_current()
+                current_scene_num = int(header_match.group(1))
+                rest = header_match.group(2).strip()
+                if rest:
+                    current_lines.append(rest)
+            else:
+                current_lines.append(stripped)
+
+        flush_current()
         return items
+
+    @staticmethod
+    def _has_internal_blank_lines(lines: list[str]) -> bool:
+        seen_content = False
+        seen_blank_after_content = False
+        for line in lines:
+            if line.strip():
+                if seen_blank_after_content:
+                    return True
+                seen_content = True
+            elif seen_content:
+                seen_blank_after_content = True
+        return False
 
     @staticmethod
     def _parse_csv(text: str) -> list[PromptImportItem]:

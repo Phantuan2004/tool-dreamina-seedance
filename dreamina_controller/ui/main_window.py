@@ -298,8 +298,7 @@ class MainWindow(QMainWindow):
             + list(self.settings_page._workers)
         )
         for worker in all_workers:
-            if worker.isRunning():
-                worker.wait(2000)
+            worker.wait(5000)
         self._event_bridge.close()
         self._db.close()
         shutdown_logging()

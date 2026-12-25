@@ -231,6 +231,8 @@ class TestMilestone5UIAndIntegration(unittest.TestCase):
             window.settings_page.save_settings()
 
         window.close()
+        window.deleteLater()
+        self.app.processEvents()
 
         # Re-open context against same SQLite DB -> settings must persist
         ctx2 = build_application_context(
@@ -298,6 +300,10 @@ class TestMilestone5UIAndIntegration(unittest.TestCase):
                 timeout=6.0,
             )
             window.close()
+            window.deleteLater()
+            self.app.processEvents()
+        window.deleteLater()
+        self.app.processEvents()
 
         # Critical rule: submit_video_job was NEVER called again for the recovered job!
         self.adapter.submit_video_job.assert_not_called()

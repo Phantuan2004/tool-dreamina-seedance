@@ -24,7 +24,12 @@ from dreamina_controller.repositories import JobRepository
 from dreamina_controller.scheduler import JobScheduler
 from dreamina_controller.services import DownloadService, GenerationService, ProjectService, RecoveryService
 from dreamina_controller.ui.async_worker import run_in_background
-from dreamina_controller.ui.theme import format_elapsed, format_timestamp_short, status_color
+from dreamina_controller.ui.theme import (
+    format_elapsed,
+    format_prompt_preview,
+    format_timestamp_short,
+    status_color,
+)
 
 
 class GenerationMonitorWidget(QWidget):
@@ -190,9 +195,11 @@ class GenerationMonitorWidget(QWidget):
         self.table.setRowCount(len(jobs))
         for row, job in enumerate(jobs):
             action_hint = self._action_hint(job)
+            prompt_item = QTableWidgetItem(format_prompt_preview(job.prompt))
+            prompt_item.setToolTip(job.prompt)
             items = [
                 QTableWidgetItem(f"{job.scene_number:03d}"),
-                QTableWidgetItem(job.prompt),
+                prompt_item,
                 QTableWidgetItem(job.task_id or "-"),
                 QTableWidgetItem(job.status.value),
                 QTableWidgetItem(format_timestamp_short(job.submitted_at)),

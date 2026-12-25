@@ -215,6 +215,12 @@ def format_timestamp_short(iso_ts: str | None) -> str:
         return iso_ts
 
 
+def format_prompt_preview(prompt: str) -> str:
+    """Flatten multi-line scene prompts for compact single-row table display."""
+    parts = [line.strip() for line in prompt.splitlines() if line.strip()]
+    return " | ".join(parts) if parts else prompt
+
+
 def format_elapsed(submitted_at: str | None, completed_at: str | None = None) -> str:
     if not submitted_at:
         return "-"
