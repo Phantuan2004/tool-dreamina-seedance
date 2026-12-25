@@ -40,10 +40,20 @@ class ProjectService:
         self._project_repo = project_repo
         self._job_repo = job_repo
 
-    def create_project(self, name: str, output_dir: str | Path) -> Project:
+    def create_project(
+        self,
+        name: str,
+        output_dir: str | Path,
+        *,
+        media_type: str = "video",
+    ) -> Project:
         if not name or not name.strip():
             raise ValueError("Project name cannot be empty.")
-        return self._project_repo.create(name=name.strip(), output_dir=Path(output_dir))
+        return self._project_repo.create(
+            name=name.strip(),
+            output_dir=Path(output_dir),
+            media_type=media_type,
+        )
 
     def rename_project(self, project_id: int, new_name: str) -> Project:
         if not new_name or not new_name.strip():
@@ -65,8 +75,8 @@ class ProjectService:
     def get_project(self, project_id: int) -> Project | None:
         return self._project_repo.get_by_id(project_id)
 
-    def list_projects(self) -> list[Project]:
-        return self._project_repo.list_all()
+    def list_projects(self, *, media_type: str | None = None) -> list[Project]:
+        return self._project_repo.list_all(media_type=media_type)
 
     def get_project_stats(self, project_id: int | None = None) -> ProjectStats:
         return self._project_repo.get_stats(project_id)
@@ -89,7 +99,18 @@ class ProjectService:
 
         existing = self._job_repo.list_by_project(project_id)
         next_scene = max((j.scene_number for j in existing), default=0) + 1
-        base_settings = default_settings or GenerationSettings()
+        if default_settings is not None:
+            base_settings = default_settings
+        elif project.media_type == "image":
+            base_settings = GenerationSettings(
+                mode="t2i",
+                ratio="1:1",
+                resolution="2K",
+                duration=0,
+                count=1,
+            )
+        else:
+            base_settings = GenerationSettings()
 
         batch: list[tuple[int, str, str, GenerationSettings]] = []
         for item in items:
@@ -103,15 +124,22 @@ class ProjectService:
                 scene_num = next_scene
                 next_scene += 1
 
-            item_settings = item.settings or GenerationSettings(
-                mode=base_settings.mode,
-                ratio=base_settings.ratio,
-                resolution=base_settings.resolution,
-                duration=base_settings.duration,
-                count=base_settings.count,
-                reference_images=list(item.reference_images or base_settings.reference_images),
-                credit_ceiling=base_settings.credit_ceiling,
-            )
+            if item.settings is not None:
+                item_settings = item.settings
+                if project.media_type == "image" and item_settings.mode == "t2v":
+                    item_settings.mode = "t2i"
+            else:
+                item_settings = GenerationSettings(
+                    mode=base_settings.mode,
+                    ratio=base_settings.ratio,
+                    resolution=base_settings.resolution,
+                    duration=base_settings.duration,
+                    count=base_settings.count,
+                    quality=base_settings.quality,
+                    background=base_settings.background,
+                    reference_images=list(item.reference_images or base_settings.reference_images),
+                    credit_ceiling=base_settings.credit_ceiling,
+                )
             batch.append((scene_num, prompt_text, item.model or default_model, item_settings))
 
         return self._job_repo.create_batch(project_id, batch)
@@ -310,6 +338,8 @@ class ProjectService:
             resolution=str(mapping.get("resolution") or "720p"),
             duration=int(mapping["duration"]) if mapping.get("duration") not in (None, "") else 5,
             count=int(mapping["count"]) if mapping.get("count") not in (None, "") else 1,
+            quality=str(mapping["quality"]) if mapping.get("quality") not in (None, "") else None,
+            background=str(mapping["background"]) if mapping.get("background") not in (None, "") else None,
             reference_images=refs,
             credit_ceiling=(
                 int(mapping["credit_ceiling"])

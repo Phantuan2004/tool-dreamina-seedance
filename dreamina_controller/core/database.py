@@ -90,6 +90,13 @@ MIGRATIONS: tuple[Migration, ...] = (
             """,
         ),
     ),
+    Migration(
+        version=2,
+        name="add_project_media_type",
+        statements=(
+            "ALTER TABLE projects ADD COLUMN media_type TEXT NOT NULL DEFAULT 'video'",
+        ),
+    ),
 )
 
 

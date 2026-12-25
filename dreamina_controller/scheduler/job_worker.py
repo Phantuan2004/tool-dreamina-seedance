@@ -152,22 +152,32 @@ class JobWorker:
         )
 
         try:
-            result = self._adapter.submit_video_job(
-                project_id=canvas_id,
-                prompt=submitting_job.prompt,
-                model=submitting_job.model,
-                submit_id=submit_id,
-                mode=settings.mode,
-                ratio=settings.ratio,
-                resolution=settings.resolution,
-                duration=settings.duration,
-                count=settings.count,
-                reference_resource_ids=uploaded_refs,
-                title=f"Scene {submitting_job.scene_number:03d}",
-                node_id=submitting_job.dreamina_node_id,
-                credit_ceiling=settings.credit_ceiling,
-                approve_yes=(settings.credit_ceiling is None),
-            )
+            common_kwargs = {
+                "project_id": canvas_id,
+                "prompt": submitting_job.prompt,
+                "model": submitting_job.model,
+                "submit_id": submit_id,
+                "mode": settings.mode,
+                "ratio": settings.ratio,
+                "resolution": settings.resolution,
+                "count": settings.count,
+                "reference_resource_ids": uploaded_refs,
+                "title": f"Scene {submitting_job.scene_number:03d}",
+                "node_id": submitting_job.dreamina_node_id,
+                "credit_ceiling": settings.credit_ceiling,
+                "approve_yes": (settings.credit_ceiling is None),
+            }
+            if project.media_type == "image":
+                result = self._adapter.submit_image_job(
+                    **common_kwargs,
+                    quality=settings.quality,
+                    background=settings.background,
+                )
+            else:
+                result = self._adapter.submit_video_job(
+                    **common_kwargs,
+                    duration=settings.duration,
+                )
         except CliInvalidInputError as exc:
             # Local validation / invalid parameters (exit 2) never sent to server.
             return self._state_machine.transition(

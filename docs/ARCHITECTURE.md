@@ -76,10 +76,11 @@ dreamina_controller/
 ├── ui/
 │   ├── theme.py                # Dark theme QSS (#121212, #1C1C1E, #23272F)
 │   ├── async_worker.py         # QThread helper & UiEventBridge
-│   ├── dashboard.py            # Màn hình 1: Dashboard
-│   ├── project_editor.py       # Màn hình 2: Project Editor
-│   ├── generation_monitor.py   # Màn hình 3: Generation Monitor
-│   ├── settings.py             # Màn hình 4: Settings
+│   ├── dashboard.py            # Màn hình 1: Dashboard (CLI, Account Tier, Sign In/Out)
+│   ├── auth_dialog.py          # Hộp thoại OAuth Device Flow & Sign Out
+│   ├── project_editor.py       # Video Studio & Image Studio độc lập theo media_type
+│   ├── generation_monitor.py   # Màn hình 4: Generation Monitor (Video & Image)
+│   ├── settings.py             # Màn hình 5: Settings
 │   └── main_window.py          # Cửa sổ chính, điều hướng & lifecycle shutdown
 └── utils/
     ├── file_manager.py         # Đặt tên scene_XXX.mp4, temp staging & chống ghi đè
@@ -92,7 +93,7 @@ dreamina_controller/
 
 Database mặc định đặt tại `%LOCALAPPDATA%\DreaminaController\dreamina_controller.db` (nằm ngoài OneDrive) với `PRAGMA journal_mode = WAL;` và `PRAGMA foreign_keys = ON;`.
 
-- **`projects`**: `id`, `name`, `output_dir`, `dreamina_project_id` (Canvas UUID trên Dreamina), `dreamina_web_url`, `created_at`, `updated_at`.
+- **`projects`**: `id`, `name`, `output_dir`, `dreamina_project_id` (Canvas UUID trên Dreamina), `dreamina_web_url`, `media_type` (`video` hoặc `image`, bổ sung ở migration v2), `created_at`, `updated_at`.
 - **`generation_jobs`**: `id`, `project_id`, `scene_number` (duy nhất trong mỗi project), `prompt`, `model`, `settings_json`, `task_id` (UUID sinh từ client truyền vào `--submit-id`), `dreamina_node_id`, `resource_id`, `status`, `retry_count`, `error_message`, `submitted_at`, `completed_at`, `created_at`, `updated_at`.
 - **`assets`**: `id`, `job_id` (duy nhất), `file_path`, `file_size`, `duration`, `sha256`, `width`, `height`, `format_name`, `verified`, `created_at`.
 - **`app_settings`**: `key`, `value`, `updated_at`.

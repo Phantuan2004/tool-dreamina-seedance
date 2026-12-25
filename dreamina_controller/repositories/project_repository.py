@@ -11,6 +11,8 @@ from dreamina_controller.models.project import Project, ProjectStats
 
 
 def _row_to_project(row: sqlite3.Row) -> Project:
+    keys = row.keys()
+    media_type = str(row["media_type"]) if "media_type" in keys and row["media_type"] else "video"
     return Project(
         id=int(row["id"]),
         name=str(row["name"]),
@@ -19,6 +21,7 @@ def _row_to_project(row: sqlite3.Row) -> Project:
         dreamina_web_url=row["dreamina_web_url"],
         created_at=str(row["created_at"]),
         updated_at=str(row["updated_at"]),
+        media_type=media_type,
     )
 
 
@@ -35,15 +38,27 @@ class ProjectRepository:
         *,
         dreamina_project_id: str | None = None,
         dreamina_web_url: str | None = None,
+        media_type: str = "video",
     ) -> Project:
         now = utc_now_iso()
+        normalized_type = media_type if media_type in ("video", "image") else "video"
         with self._db.transaction() as conn:
             cur = conn.execute(
                 """
-                INSERT INTO projects (name, output_dir, dreamina_project_id, dreamina_web_url, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO projects (
+                    name, output_dir, dreamina_project_id, dreamina_web_url, media_type, created_at, updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
-                (name.strip(), str(output_dir), dreamina_project_id, dreamina_web_url, now, now),
+                (
+                    name.strip(),
+                    str(output_dir),
+                    dreamina_project_id,
+                    dreamina_web_url,
+                    normalized_type,
+                    now,
+                    now,
+                ),
             )
             project_id = int(cur.lastrowid)
         project = self.get_by_id(project_id)
@@ -54,8 +69,14 @@ class ProjectRepository:
         row = self._db.fetchone("SELECT * FROM projects WHERE id = ?", (project_id,))
         return _row_to_project(row) if row is not None else None
 
-    def list_all(self) -> list[Project]:
-        rows = self._db.fetchall("SELECT * FROM projects ORDER BY updated_at DESC, id DESC")
+    def list_all(self, *, media_type: str | None = None) -> list[Project]:
+        if media_type is None:
+            rows = self._db.fetchall("SELECT * FROM projects ORDER BY updated_at DESC, id DESC")
+        else:
+            rows = self._db.fetchall(
+                "SELECT * FROM projects WHERE media_type = ? ORDER BY updated_at DESC, id DESC",
+                (media_type,),
+            )
         return [_row_to_project(r) for r in rows]
 
     def rename(self, project_id: int, new_name: str) -> Project | None:

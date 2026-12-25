@@ -109,7 +109,7 @@ class MainWindow(QMainWindow):
         brand.setStyleSheet("font-size: 16px; font-weight: 700; color: #F4F6F8; padding: 4px 6px;")
         sb_layout.addWidget(brand)
 
-        sub_brand = QLabel("Seedance Batch Studio")
+        sub_brand = QLabel("AI Image & Video Studio")
         sub_brand.setObjectName("MutedLabel")
         sub_brand.setStyleSheet("color: #8B949E; font-size: 11px; padding: 0 6px 12px 6px;")
         sb_layout.addWidget(sub_brand)
@@ -117,7 +117,8 @@ class MainWindow(QMainWindow):
         self.nav_buttons: list[QPushButton] = []
         nav_labels = [
             "Dashboard",
-            "Project Editor",
+            "Video Studio",
+            "Image Studio",
             "Generation Monitor",
             "Settings",
         ]
@@ -144,16 +145,31 @@ class MainWindow(QMainWindow):
             asset_repo=self._asset_repo,
             on_open_project=self._open_project_in_editor,
             on_auth_changed=self._on_auth_changed,
+            on_connection_updated=self._on_connection_updated,
         )
-        self.project_editor_page = ProjectEditorWidget(
+        self.video_studio_page = ProjectEditorWidget(
             config=self._config,
             adapter=self._adapter,
             project_service=self._project_service,
             generation_service=self._generation_service,
             asset_repo=self._asset_repo,
+            media_type="video",
             on_generation_started=self._on_generation_started,
             on_projects_changed=self._on_projects_changed,
         )
+        self.image_studio_page = ProjectEditorWidget(
+            config=self._config,
+            adapter=self._adapter,
+            project_service=self._project_service,
+            generation_service=self._generation_service,
+            asset_repo=self._asset_repo,
+            media_type="image",
+            on_generation_started=self._on_generation_started,
+            on_projects_changed=self._on_projects_changed,
+        )
+        # Backward-compatible alias for existing callers/tests
+        self.project_editor_page = self.video_studio_page
+
         self.monitor_page = GenerationMonitorWidget(
             project_service=self._project_service,
             job_repo=self._job_repo,
@@ -172,7 +188,8 @@ class MainWindow(QMainWindow):
         )
 
         self.stack.addWidget(self.dashboard_page)
-        self.stack.addWidget(self.project_editor_page)
+        self.stack.addWidget(self.video_studio_page)
+        self.stack.addWidget(self.image_studio_page)
         self.stack.addWidget(self.monitor_page)
         self.stack.addWidget(self.settings_page)
         layout.addWidget(self.stack, stretch=1)
@@ -189,15 +206,18 @@ class MainWindow(QMainWindow):
         if index == 0:
             self.dashboard_page.refresh_metrics()
         elif index == 1:
-            self.project_editor_page.refresh_scenes_only()
+            self.video_studio_page.refresh_scenes_only()
         elif index == 2:
+            self.image_studio_page.refresh_scenes_only()
+        elif index == 3:
             self.monitor_page.refresh_table()
-        elif index == 3 and self.settings_page.cli_version_lbl.text() == "-":
+        elif index == 4 and self.settings_page.cli_version_lbl.text() == "-":
             self.settings_page._test_connection()
 
     def _bootstrap_async(self) -> None:
         self.dashboard_page.refresh_all()
-        self.project_editor_page.load_capabilities_async()
+        self.video_studio_page.load_capabilities_async(refresh=False)
+        self.image_studio_page.load_capabilities_async(refresh=False)
         self.statusBar().showMessage("Running startup job recovery...")
 
         def _done(report: RecoveryReport) -> None:
@@ -250,39 +270,55 @@ class MainWindow(QMainWindow):
         )
 
     def _open_project_in_editor(self, project_id: int) -> None:
-        self.project_editor_page.select_project(project_id)
-        self.switch_page(1)
+        proj = self._project_service.get_project(project_id)
+        if proj and proj.media_type == "image":
+            self.image_studio_page.select_project(project_id)
+            self.switch_page(2)
+        else:
+            self.video_studio_page.select_project(project_id)
+            self.switch_page(1)
 
     def _on_generation_started(self, project_id: int) -> None:
         self.monitor_page.select_project(project_id)
-        self.switch_page(2)
+        self.switch_page(3)
         self.statusBar().showMessage("Batch generation queue started.")
 
     def _on_projects_changed(self) -> None:
         self.dashboard_page.refresh_metrics()
         self.monitor_page.refresh_filters_and_table()
 
+    def _on_connection_updated(self, status) -> None:
+        tier = None
+        if status.account_info:
+            tier = status.account_info.vip_level or ("VIP" if status.account_info.is_vip else "Free")
+        self.video_studio_page.set_account_tier(tier, logged_in=status.logged_in)
+        self.image_studio_page.set_account_tier(tier, logged_in=status.logged_in)
+
     def _on_settings_saved(self) -> None:
         self.dashboard_page.refresh_connection_async()
-        self.project_editor_page.load_capabilities_async()
+        self.video_studio_page.load_capabilities_async(refresh=True)
+        self.image_studio_page.load_capabilities_async(refresh=True)
         self.statusBar().showMessage("Settings saved and applied.")
 
     def _on_auth_changed(self) -> None:
         self.dashboard_page.refresh_connection_async()
-        self.project_editor_page.load_capabilities_async()
+        self.video_studio_page.load_capabilities_async(refresh=True)
+        self.image_studio_page.load_capabilities_async(refresh=True)
         self.statusBar().showMessage("Authentication status updated.")
 
     def _on_bus_event(self, event_name: str, payload: dict) -> None:
         if event_name == "job.state_changed":
             self.dashboard_page.refresh_metrics()
-            self.project_editor_page.refresh_scenes_only()
+            self.video_studio_page.refresh_scenes_only()
+            self.image_studio_page.refresh_scenes_only()
             self.monitor_page.refresh_table()
             scene = payload.get("scene_number")
             to_st = payload.get("to_status")
             self.statusBar().showMessage(f"Scene {scene:03d} -> {to_st}" if scene else f"Job -> {to_st}")
         elif event_name == "asset.verified":
             self.dashboard_page.refresh_metrics()
-            self.project_editor_page.refresh_scenes_only()
+            self.video_studio_page.refresh_scenes_only()
+            self.image_studio_page.refresh_scenes_only()
             self.monitor_page.refresh_table()
             self.statusBar().showMessage(
                 f"Verified Scene {payload.get('scene_number', 0):03d}: {payload.get('file_path', '')}"
@@ -293,7 +329,7 @@ class MainWindow(QMainWindow):
             self.monitor_page.refresh_table()
 
     def _on_periodic_tick(self) -> None:
-        if self._scheduler.is_running and self.stack.currentIndex() == 2:
+        if self._scheduler.is_running and self.stack.currentIndex() == 3:
             self.monitor_page.refresh_table()
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
@@ -302,7 +338,8 @@ class MainWindow(QMainWindow):
         all_workers = (
             list(self._workers)
             + list(self.dashboard_page._workers)
-            + list(self.project_editor_page._workers)
+            + list(self.video_studio_page._workers)
+            + list(self.image_studio_page._workers)
             + list(self.monitor_page._workers)
             + list(self.settings_page._workers)
         )

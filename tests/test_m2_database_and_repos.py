@@ -24,7 +24,7 @@ class TestDatabaseAndRepositories(unittest.TestCase):
         self.db_path = Path(self.tmp_dir.name) / "test.db"
         self.db = Database(self.db_path)
         applied = self.db.migrate()
-        self.assertEqual(applied, [1])
+        self.assertEqual(applied, [1, 2])
         self.projects = ProjectRepository(self.db)
         self.jobs = JobRepository(self.db)
         self.assets = AssetRepository(self.db)

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 @dataclass(slots=True)
 class Project:
-    """Represents a local video generation project mapped to a Dreamina Canvas."""
+    """Represents a local generation project (video or image) mapped to a Dreamina Canvas."""
 
     id: int
     name: str
@@ -16,6 +16,7 @@ class Project:
     dreamina_web_url: str | None
     created_at: str
     updated_at: str
+    media_type: str = "video"
 
 
 @dataclass(frozen=True, slots=True)

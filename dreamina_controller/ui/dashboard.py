@@ -35,6 +35,7 @@ class DashboardWidget(QWidget):
         asset_repo: AssetRepository,
         on_open_project: Callable[[int], None] | None = None,
         on_auth_changed: Callable[[], None] | None = None,
+        on_connection_updated: Callable[[ConnectionStatus], None] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -43,6 +44,7 @@ class DashboardWidget(QWidget):
         self._asset_repo = asset_repo
         self._on_open_project = on_open_project
         self._on_auth_changed = on_auth_changed
+        self._on_connection_updated = on_connection_updated
         self._workers: list[QThread] = []
         self._checking_connection = False
 
@@ -177,8 +179,9 @@ class DashboardWidget(QWidget):
         self.projects_list.clear()
         for proj in projects:
             p_stats = self._project_service.get_project_stats(proj.id)
+            kind_tag = "Image" if proj.media_type == "image" else "Video"
             item = QListWidgetItem(
-                f"{proj.name}   —   {p_stats.total} scenes "
+                f"[{kind_tag}] {proj.name}   —   {p_stats.total} scenes "
                 f"(Verified: {p_stats.verified}, Processing: {p_stats.processing}, Failed: {p_stats.failed})   |   {proj.output_dir}"
             )
             item.setData(Qt.ItemDataRole.UserRole, proj.id)
@@ -250,6 +253,9 @@ class DashboardWidget(QWidget):
             self.error_banner_lbl.show()
         else:
             self.error_banner_lbl.hide()
+
+        if self._on_connection_updated is not None:
+            self._on_connection_updated(status)
 
     def _handle_login(self) -> None:
         run_login_dialog(

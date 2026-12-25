@@ -85,7 +85,7 @@
  [],
  False,
  False,
- 1798190933,
+ 1798192937,
  [('runw.exe',
    'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
    'tính\\Code\\tool-dreamina-seedance\\.venv\\Lib\\site-packages\\PyInstaller\\bootloader\\Windows-64bit-intel\\runw.exe',

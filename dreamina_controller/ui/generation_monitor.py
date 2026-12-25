@@ -194,11 +194,13 @@ class GenerationMonitorWidget(QWidget):
         selected_id = self._selected_job().id if self._selected_job() else None
         self.table.setRowCount(len(jobs))
         for row, job in enumerate(jobs):
+            proj = self._project_service.get_project(job.project_id)
+            kind_tag = "IMG" if proj and proj.media_type == "image" else "VID"
             action_hint = self._action_hint(job)
             prompt_item = QTableWidgetItem(format_prompt_preview(job.prompt))
             prompt_item.setToolTip(job.prompt)
             items = [
-                QTableWidgetItem(f"{job.scene_number:03d}"),
+                QTableWidgetItem(f"{job.scene_number:03d} [{kind_tag}]"),
                 prompt_item,
                 QTableWidgetItem(job.task_id or "-"),
                 QTableWidgetItem(job.status.value),
@@ -227,7 +229,7 @@ class GenerationMonitorWidget(QWidget):
         if job.status == JobStatus.UNKNOWN:
             return "Reconcile required"
         if job.status == JobStatus.VERIFIED:
-            return job.scene_filename
+            return "Verified"
         if job.status == JobStatus.PROCESSING:
             return "Polling CLI"
         return "-"

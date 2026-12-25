@@ -58,9 +58,39 @@ class VideoModeSpec:
         return flag.values if flag else ()
 
     @property
+    def default_ratio(self) -> str | None:
+        flag = self.flags.get("--ratio")
+        return flag.default_value if flag else None
+
+    @property
     def resolutions(self) -> tuple[str, ...]:
         flag = self.flags.get("--resolution")
         return flag.values if flag else ()
+
+    @property
+    def default_resolution(self) -> str | None:
+        flag = self.flags.get("--resolution")
+        return flag.default_value if flag else None
+
+    @property
+    def qualities(self) -> tuple[str, ...]:
+        flag = self.flags.get("--quality")
+        return flag.values if flag else ()
+
+    @property
+    def default_quality(self) -> str | None:
+        flag = self.flags.get("--quality")
+        return flag.default_value if flag else None
+
+    @property
+    def backgrounds(self) -> tuple[str, ...]:
+        flag = self.flags.get("--background")
+        return flag.values if flag else ()
+
+    @property
+    def default_background(self) -> str | None:
+        flag = self.flags.get("--background")
+        return flag.default_value if flag else None
 
     @property
     def duration_range(self) -> tuple[int, int, int] | None:
@@ -75,6 +105,13 @@ class VideoModeSpec:
         return None
 
     @property
+    def min_count(self) -> int:
+        flag = self.flags.get("--count")
+        if flag and flag.min_value is not None:
+            return int(flag.min_value)
+        return 1
+
+    @property
     def max_count(self) -> int:
         flag = self.flags.get("--count")
         if flag and flag.max_value is not None:
@@ -84,12 +121,13 @@ class VideoModeSpec:
 
 @dataclass(frozen=True, slots=True)
 class VideoModelSpec:
-    """Parsed capability specification for a Dreamina video model."""
+    """Parsed capability specification for a Dreamina video or image model."""
 
     model: str
     display_name: str
     aliases: tuple[str, ...] = ()
     modes: tuple[VideoModeSpec, ...] = ()
+    resource_type: str = "video"
 
     @property
     def mode_names(self) -> tuple[str, ...]:
@@ -114,6 +152,8 @@ class ValidatedVideoRequest:
     resolution: str
     duration: int
     count: int
+    quality: str | None = None
+    background: str | None = None
 
 
 def _parse_flag(raw: dict[str, Any]) -> FlagSpec:
@@ -149,15 +189,16 @@ def _parse_references(raw: dict[str, Any] | None) -> ReferenceSpec:
     )
 
 
-def parse_video_models(
+def parse_models(
     data: dict[str, Any],
     *,
+    resource_type: str = "video",
     only_seedance: bool = False,
 ) -> list[VideoModelSpec]:
-    """Parse `model ls --type video --format json` data into VideoModelSpec objects."""
+    """Parse `model ls --type <video|image> --format json` data into VideoModelSpec objects."""
     specs: list[VideoModelSpec] = []
     for item in data.get("items") or ():
-        if str(item.get("type") or "") != "video":
+        if str(item.get("type") or "") != resource_type:
             continue
         model_id = str(item.get("model") or "")
         display = str(item.get("displayName") or model_id)
@@ -186,9 +227,24 @@ def parse_video_models(
                 display_name=display,
                 aliases=tuple(str(a) for a in (item.get("aliases") or ())),
                 modes=tuple(mode_specs),
+                resource_type=resource_type,
             )
         )
     return specs
+
+
+def parse_video_models(
+    data: dict[str, Any],
+    *,
+    only_seedance: bool = False,
+) -> list[VideoModelSpec]:
+    """Parse `model ls --type video --format json` data."""
+    return parse_models(data, resource_type="video", only_seedance=only_seedance)
+
+
+def parse_image_models(data: dict[str, Any]) -> list[VideoModelSpec]:
+    """Parse `model ls --type image --format json` data."""
+    return parse_models(data, resource_type="image", only_seedance=False)
 
 
 def validate_video_request(
@@ -202,7 +258,60 @@ def validate_video_request(
     count: int = 1,
     image_ref_count: int = 0,
 ) -> ValidatedVideoRequest:
-    """Validate and normalize generation parameters against a live VideoModelSpec."""
+    """Validate and normalize video generation parameters against a live VideoModelSpec."""
+    return validate_generation_request(
+        spec,
+        mode=mode,
+        prompt=prompt,
+        ratio=ratio,
+        resolution=resolution,
+        duration=duration,
+        count=count,
+        image_ref_count=image_ref_count,
+    )
+
+
+def validate_image_request(
+    spec: VideoModelSpec,
+    *,
+    mode: str,
+    prompt: str,
+    ratio: str,
+    resolution: str,
+    quality: str | None = None,
+    background: str | None = None,
+    count: int = 1,
+    image_ref_count: int = 0,
+) -> ValidatedVideoRequest:
+    """Validate and normalize image generation parameters against a live VideoModelSpec."""
+    return validate_generation_request(
+        spec,
+        mode=mode,
+        prompt=prompt,
+        ratio=ratio,
+        resolution=resolution,
+        duration=0,
+        quality=quality,
+        background=background,
+        count=count,
+        image_ref_count=image_ref_count,
+    )
+
+
+def validate_generation_request(
+    spec: VideoModelSpec,
+    *,
+    mode: str,
+    prompt: str,
+    ratio: str,
+    resolution: str,
+    duration: int = 5,
+    quality: str | None = None,
+    background: str | None = None,
+    count: int = 1,
+    image_ref_count: int = 0,
+) -> ValidatedVideoRequest:
+    """Validate and normalize video or image generation parameters against a live model spec."""
     candidates = spec.matching_modes(mode)
     if not candidates:
         raise CliInvalidInputError(
@@ -286,6 +395,26 @@ def validate_video_request(
                 f"Count {count} out of range [{min_c}, {max_c}] for {spec.model}."
             )
 
+    normalized_quality: str | None = None
+    quality_flag = matched_mode.flags.get("--quality")
+    if quality and quality_flag and quality_flag.values:
+        q_lookup = {v.lower(): v for v in quality_flag.values}
+        if quality.lower() not in q_lookup:
+            raise CliInvalidInputError(
+                f"Unsupported quality '{quality}' for {spec.model}. Allowed: {', '.join(quality_flag.values)}"
+            )
+        normalized_quality = q_lookup[quality.lower()]
+
+    normalized_background: str | None = None
+    bg_flag = matched_mode.flags.get("--background")
+    if background and bg_flag and bg_flag.values:
+        bg_lookup = {v.lower(): v for v in bg_flag.values}
+        if background.lower() not in bg_lookup:
+            raise CliInvalidInputError(
+                f"Unsupported background '{background}' for {spec.model}. Allowed: {', '.join(bg_flag.values)}"
+            )
+        normalized_background = bg_lookup[background.lower()]
+
     return ValidatedVideoRequest(
         model=spec.model,
         mode=mode,
@@ -294,4 +423,6 @@ def validate_video_request(
         resolution=normalized_resolution,
         duration=duration,
         count=count,
+        quality=normalized_quality,
+        background=normalized_background,
     )

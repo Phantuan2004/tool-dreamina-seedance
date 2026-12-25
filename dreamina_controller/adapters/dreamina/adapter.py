@@ -10,7 +10,9 @@ from typing import Any, Sequence
 
 from dreamina_controller.adapters.dreamina.capability import (
     VideoModelSpec,
+    parse_image_models,
     parse_video_models,
+    validate_image_request,
     validate_video_request,
 )
 from dreamina_controller.adapters.dreamina.detector import (
@@ -85,14 +87,16 @@ class DreaminaAdapter:
         self._download_timeout_seconds = download_timeout_seconds
         self._lock = threading.RLock()
         self._executable: Path | None = None
-        self._seedance_cache: list[VideoModelSpec] | None = None
+        self._video_cache: list[VideoModelSpec] | None = None
+        self._image_cache: list[VideoModelSpec] | None = None
 
     def set_cli_path(self, cli_path: str | Path | None) -> None:
         """Update configured CLI path and clear cached executable/capabilities."""
         with self._lock:
             self._explicit_cli_path = cli_path
             self._executable = None
-            self._seedance_cache = None
+            self._video_cache = None
+            self._image_cache = None
 
     def get_executable(self) -> Path:
         """Resolve and cache the dreamina-canvas.exe path."""
@@ -153,14 +157,16 @@ class DreaminaAdapter:
             return AuthLoginResult(status="pending")
         raise_for_error(exec_res, envelope)
         with self._lock:
-            self._seedance_cache = None
+            self._video_cache = None
+            self._image_cache = None
         return parse_auth_login_result(envelope.data)
 
     def logout(self) -> bool:
         """Sign out of the current CLI profile using official `auth logout`."""
         env = self._invoke(["auth", "logout"], timeout_seconds=30)
         with self._lock:
-            self._seedance_cache = None
+            self._video_cache = None
+            self._image_cache = None
         return parse_auth_logout_result(env.data)
 
     def get_account(self) -> AccountInfo:
@@ -242,28 +248,67 @@ class DreaminaAdapter:
             seedance_available=seedance_ok,
         )
 
-    def list_seedance_models(self, *, refresh: bool = False) -> list[VideoModelSpec]:
-        """Fetch and cache Seedance models supported by the CLI."""
+    def list_video_models(
+        self,
+        *,
+        refresh: bool = False,
+        only_seedance: bool = False,
+    ) -> list[VideoModelSpec]:
+        """Fetch and cache video models available to the signed-in account."""
         with self._lock:
-            if self._seedance_cache is not None and not refresh:
-                return list(self._seedance_cache)
+            if self._video_cache is not None and not refresh:
+                cached = list(self._video_cache)
+                return [m for m in cached if not only_seedance or "seedance" in m.model.lower() or "seedance" in m.display_name.lower()]
         args = ["model", "ls", "--type", "video"]
         if refresh:
             args.append("--refresh")
         env = self._invoke(args, timeout_seconds=60)
-        models = parse_video_models(env.data, only_seedance=True)
+        all_models = parse_video_models(env.data, only_seedance=False)
+        # Put Seedance models first while preserving all account-available models.
+        all_models.sort(key=lambda m: (0 if "seedance" in m.model.lower() else 1, m.display_name.lower()))
         with self._lock:
-            self._seedance_cache = models
+            self._video_cache = all_models
+        if only_seedance:
+            return [m for m in all_models if "seedance" in m.model.lower() or "seedance" in m.display_name.lower()]
+        return list(all_models)
+
+    def list_seedance_models(self, *, refresh: bool = False) -> list[VideoModelSpec]:
+        """Fetch and cache Seedance video models supported by the CLI."""
+        return self.list_video_models(refresh=refresh, only_seedance=True)
+
+    def list_image_models(self, *, refresh: bool = False) -> list[VideoModelSpec]:
+        """Fetch and cache image models available to the signed-in account."""
+        with self._lock:
+            if self._image_cache is not None and not refresh:
+                return list(self._image_cache)
+        args = ["model", "ls", "--type", "image"]
+        if refresh:
+            args.append("--refresh")
+        env = self._invoke(args, timeout_seconds=60)
+        models = parse_image_models(env.data)
+        models.sort(key=lambda m: (0 if "seedream" in m.model.lower() else 1, m.display_name.lower()))
+        with self._lock:
+            self._image_cache = models
         return list(models)
 
-    def get_model_spec(self, model_name: str, *, refresh: bool = False) -> VideoModelSpec:
-        """Resolve a Seedance model spec by canonical ID or alias."""
-        models = self.list_seedance_models(refresh=refresh)
+    def get_model_spec(
+        self,
+        model_name: str,
+        *,
+        media_type: str = "video",
+        refresh: bool = False,
+    ) -> VideoModelSpec:
+        """Resolve a video or image model spec by canonical ID or alias."""
+        models = (
+            self.list_image_models(refresh=refresh)
+            if media_type == "image"
+            else self.list_video_models(refresh=refresh, only_seedance=False)
+        )
         needle = model_name.strip().lower()
         for spec in models:
             if spec.model.lower() == needle or any(a.lower() == needle for a in spec.aliases):
                 return spec
-        raise CliInvalidInputError(f"Unknown or unsupported Seedance model: '{model_name}'")
+        raise CliInvalidInputError(f"Unknown or unsupported {media_type} model: '{model_name}'")
 
     def list_canvases(self) -> list[CanvasInfo]:
         env = self._invoke(["canvas", "ls"], timeout_seconds=30)
@@ -411,6 +456,65 @@ class DreaminaAdapter:
         env = self._invoke(args, timeout_seconds=self._timeout_seconds)
         return parse_submission_result(env, project_id=project_id, fallback_submit_id=submit_id)
 
+    def submit_image_job(
+        self,
+        *,
+        project_id: str,
+        prompt: str,
+        model: str,
+        submit_id: str,
+        mode: str = "t2i",
+        ratio: str = "1:1",
+        resolution: str = "2K",
+        quality: str | None = None,
+        background: str | None = None,
+        count: int = 1,
+        reference_resource_ids: Sequence[str] = (),
+        title: str | None = None,
+        node_id: str | None = None,
+        credit_ceiling: int | None = None,
+        approve_yes: bool = False,
+    ) -> SubmissionResult:
+        """Create and submit an image generation node using a client-supplied submit_id."""
+        if not submit_id:
+            raise CliInvalidInputError("submit_id must be a non-empty UUID for idempotency.")
+        uuid.UUID(submit_id)
+
+        spec = self.get_model_spec(model, media_type="image")
+        validated = validate_image_request(
+            spec,
+            mode=mode,
+            prompt=prompt,
+            ratio=ratio,
+            resolution=resolution,
+            quality=quality,
+            background=background,
+            count=count,
+            image_ref_count=len(reference_resource_ids),
+        )
+        args = self._build_image_node_args(
+            project_id=project_id,
+            model=validated.model,
+            mode=validated.mode,
+            prompt=validated.prompt,
+            ratio=validated.ratio,
+            resolution=validated.resolution,
+            quality=validated.quality,
+            background=validated.background,
+            count=validated.count,
+            reference_resource_ids=reference_resource_ids,
+            title=title,
+            node_id=node_id,
+        )
+        args.extend(["--submit-id", submit_id, "--run"])
+        if credit_ceiling is not None:
+            args.extend(["--credit-ceiling", str(credit_ceiling)])
+        elif approve_yes:
+            args.append("--yes")
+
+        env = self._invoke(args, timeout_seconds=self._timeout_seconds)
+        return parse_submission_result(env, project_id=project_id, fallback_submit_id=submit_id)
+
     def run_existing_node(
         self,
         *,
@@ -484,6 +588,54 @@ class DreaminaAdapter:
             timeout_seconds=60,
         )
         return env.data
+
+    @staticmethod
+    def _build_image_node_args(
+        *,
+        project_id: str,
+        model: str,
+        mode: str,
+        prompt: str,
+        ratio: str,
+        resolution: str,
+        quality: str | None,
+        background: str | None,
+        count: int,
+        reference_resource_ids: Sequence[str],
+        title: str | None,
+        node_id: str | None,
+    ) -> list[str]:
+        args = [
+            "node",
+            "create",
+            "image",
+            "--project-id",
+            project_id,
+            "--mode",
+            mode,
+            "--model",
+            model,
+            "--ratio",
+            ratio,
+            "--resolution",
+            resolution,
+            "--count",
+            str(count),
+            "--prompt",
+            prompt,
+        ]
+        if quality:
+            args.extend(["--quality", quality])
+        if background:
+            args.extend(["--background", background])
+        if title:
+            args.extend(["--title", title])
+        if node_id:
+            args.extend(["--node-id", node_id])
+        for res_id in reference_resource_ids:
+            ref_val = res_id if ":" in res_id else f"res:{res_id}"
+            args.extend(["--ref", ref_val])
+        return args
 
     @staticmethod
     def _build_video_node_args(

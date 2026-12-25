@@ -149,3 +149,95 @@ def probe_and_verify_video(
         audio_codec=str(audio_stream.get("codec_name")) if audio_stream and audio_stream.get("codec_name") else None,
         ffprobe_used=True,
     )
+
+
+def detect_image_extension(file_path: Path | str) -> str | None:
+    """Identify image format extension (.png/.jpg/.webp/.gif/.bmp) from magic bytes."""
+    path = Path(file_path)
+    with path.open("rb") as fh:
+        head = fh.read(16)
+    if head.startswith(b"\x89PNG\r\n\x1a\n"):
+        return ".png"
+    if head.startswith(b"\xff\xd8\xff"):
+        return ".jpg"
+    if len(head) >= 12 and head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+        return ".webp"
+    if head.startswith((b"GIF87a", b"GIF89a")):
+        return ".gif"
+    if head.startswith(b"BM"):
+        return ".bmp"
+    return None
+
+
+def probe_and_verify_image(
+    file_path: Path | str,
+    *,
+    ffprobe_path: str | Path | None = None,
+) -> tuple[MediaProbeResult, str]:
+    """Verify downloaded image file is non-empty and valid image format; return (probe, ext)."""
+    path = Path(file_path)
+    if not path.is_file():
+        raise MediaVerificationError(f"Image file does not exist: {path}")
+    file_size = path.stat().st_size
+    if file_size <= 0:
+        raise MediaVerificationError(f"Image file is empty (0 bytes): {path}")
+
+    ext = detect_image_extension(path)
+    if ext is None:
+        raise MediaVerificationError(f"Unrecognized or corrupt image file header: {path.name}")
+
+    width: int | None = None
+    height: int | None = None
+    format_name = ext.lstrip(".")
+    ffprobe_used = False
+
+    ffprobe_bin = find_ffprobe_executable(ffprobe_path)
+    if ffprobe_bin is not None:
+        kwargs: dict = {
+            "capture_output": True,
+            "text": True,
+            "encoding": "utf-8",
+            "errors": "replace",
+            "timeout": 20,
+            "check": False,
+        }
+        if sys.platform == "win32":
+            kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        proc = subprocess.run(
+            [
+                str(ffprobe_bin),
+                "-v",
+                "error",
+                "-show_entries",
+                "format=format_name:stream=codec_type,codec_name,width,height",
+                "-of",
+                "json",
+                str(path),
+            ],
+            **kwargs,
+        )
+        if proc.returncode == 0:
+            try:
+                payload = json.loads(proc.stdout or "{}")
+                streams = payload.get("streams") or []
+                v = next((s for s in streams if s.get("codec_type") == "video"), None)
+                if v:
+                    width = int(v["width"]) if v.get("width") is not None else None
+                    height = int(v["height"]) if v.get("height") is not None else None
+                    ffprobe_used = True
+            except (json.JSONDecodeError, ValueError, TypeError):
+                pass
+
+    return (
+        MediaProbeResult(
+            file_size=file_size,
+            duration=None,
+            width=width,
+            height=height,
+            format_name=format_name,
+            video_codec=None,
+            audio_codec=None,
+            ffprobe_used=ffprobe_used,
+        ),
+        ext,
+    )

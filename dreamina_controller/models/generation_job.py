@@ -32,6 +32,8 @@ class GenerationSettings:
     resolution: str = "720p"
     duration: int = 5
     count: int = 1
+    quality: str | None = None
+    background: str | None = None
     reference_images: list[str] = field(default_factory=list)
     credit_ceiling: int | None = None
 
@@ -49,6 +51,8 @@ class GenerationSettings:
             resolution=str(data.get("resolution", "720p")),
             duration=int(data.get("duration", 5)),
             count=int(data.get("count", 1)),
+            quality=str(data["quality"]) if data.get("quality") else None,
+            background=str(data["background"]) if data.get("background") else None,
             reference_images=list(data.get("reference_images") or []),
             credit_ceiling=data.get("credit_ceiling"),
         )

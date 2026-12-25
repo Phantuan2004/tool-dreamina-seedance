@@ -5,7 +5,11 @@ from dreamina_controller.adapters.dreamina.capability import (
     VideoModelSpec,
     VideoModeSpec,
     ValidatedVideoRequest,
+    parse_image_models,
+    parse_models,
     parse_video_models,
+    validate_generation_request,
+    validate_image_request,
     validate_video_request,
 )
 from dreamina_controller.adapters.dreamina.detector import (
@@ -79,6 +83,10 @@ __all__ = [
     "VideoModelSpec",
     "detect_cli_executable",
     "get_cli_version",
+    "parse_image_models",
+    "parse_models",
     "parse_video_models",
+    "validate_generation_request",
+    "validate_image_request",
     "validate_video_request",
 ]

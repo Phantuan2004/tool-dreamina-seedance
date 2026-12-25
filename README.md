@@ -1,8 +1,10 @@
 # Dreamina Controller
 
-Phần mềm Desktop (Windows 10/11) điều phối tạo video hàng loạt bằng các model **Seedance** thông qua backend chính thức **Dreamina Canvas CLI** (`dreamina-canvas.exe`).
+Phần mềm Desktop (Windows 10/11) điều phối tạo **Video AI** và **Ảnh AI** hàng loạt thông qua backend chính thức **Dreamina Canvas CLI** (`dreamina-canvas.exe`).
 
-Ứng dụng giúp bạn nạp hàng chục/hàng trăm prompt (từ TXT, CSV, JSON), tự động đưa vào hàng đợi theo giới hạn đồng thời, theo dõi tiến trình tạo video, tự động tải về, kiểm tra tính toàn vẹn bằng `ffprobe` và đặt tên file chuẩn theo thứ tự cảnh (`scene_001.mp4`, `scene_002.mp4`, ...) — hoàn toàn không cần thao tác tay từng prompt trên trình duyệt.
+Ứng dụng có **2 màn hình studio độc lập** (`Video Studio` và `Image Studio`), tự động lấy toàn bộ model, tỷ lệ khung hình, độ phân giải, chất lượng (`quality`), nền (`background`) và quyền gói tài khoản (`Free` / `Pro` / `Maestro` / `Ultra`...) trực tiếp từ tài khoản Dreamina đang đăng nhập.
+
+Ứng dụng giúp bạn nạp hàng chục/hàng trăm prompt (từ TXT, CSV, JSON), tự động đưa vào hàng đợi theo giới hạn đồng thời, theo dõi tiến trình, tự động tải về, kiểm tra tính toàn vẹn (`ffprobe` / định dạng ảnh) và đặt tên file chuẩn theo thứ tự cảnh (`scene_001.mp4` hoặc `scene_001.png`, ...).
 
 ---
 
@@ -115,44 +117,32 @@ uv pip install --python .\.venv\Scripts\python.exe -r requirements.txt
 
 ## 4. Hướng dẫn sử dụng từng màn hình
 
-Ứng dụng có 4 màn hình chính ở thanh điều hướng bên trái:
+Ứng dụng có **5 màn hình** ở thanh điều hướng bên trái (trong đó `Video Studio` và `Image Studio` là 2 màn hình tách biệt hoàn toàn):
 
 ### Màn hình 1: `Dashboard` (Tổng quan)
-- Hiển thị trạng thái kết nối `Dreamina CLI Connection` (đã tìm thấy binary, phiên bản, sẵn sàng Seedance), trạng thái đăng nhập `Authentication Status`, tên tài khoản và số credit còn lại.
-- Hỗ trợ nút **`Sign In`** (mở hộp thoại ủy quyền OAuth chính thức trên trình duyệt, tự chờ xác nhận) và **`Sign Out`** ngay trên giao diện, không cần gõ lệnh terminal.
+- Hiển thị trạng thái kết nối `Dreamina CLI Connection`, trạng thái đăng nhập `Authentication Status`, tên tài khoản, gói tài khoản (`ultra`, `maestro`, ...) và số credit còn lại.
+- Hỗ trợ nút **`Sign In`** (mở hộp thoại ủy quyền OAuth chính thức trên trình duyệt, tự chờ xác nhận) và **`Sign Out`** ngay trên giao diện.
 - Hiển thị bộ đếm toàn cục: `Total Projects`, `Total Scenes`, `Completed`, `Processing`, `Pending`, `Failed / Unknown`, `Downloaded (Verified)`.
-- Danh sách `Projects`: nhấp đúp (**double-click**) vào một project để mở nhanh trong `Project Editor`.
-- Bấm `Refresh Status` để kiểm tra lại kết nối CLI và số dư tài khoản mới nhất.
+- Danh sách `Projects` (có gắn nhãn `[Video]` hoặc `[Image]`): nhấp đúp (**double-click**) để mở thẳng vào đúng `Video Studio` hoặc `Image Studio`.
 
-### Màn hình 2: `Project Editor` (Soạn thảo Project & Prompt)
-Quy trình làm việc chuẩn cho một video nhiều cảnh:
-1. **Tạo Project:** Bấm `New Project`, nhập tên project và chọn thư mục lưu video xuất ra (khuyến nghị chọn thư mục ngoài OneDrive để tránh đồng bộ khóa file).
-2. **Nạp danh sách cảnh:**
-   - Bấm `Import Prompts (TXT/CSV/JSON)` để nạp hàng loạt prompt từ file, **hoặc**
-   - Bấm `Add Scene` để thêm từng cảnh thủ công.
-3. **Chỉnh sửa từng cảnh & cấu hình Seedance:**
-   - Chọn một dòng trong bảng bên trái để sửa `Prompt` ở khung bên phải.
-   - Chọn `Model` (nạp trực tiếp từ CLI: `seedance_2.0`, `seedance_2.0_fast`, `seedance_2.0_mini`, `seedance_2.5`, `seedance_2.5_draft`, `seedance_2.5_flash`, `seedance_pro_fast`), `Mode` (`t2v`, `first_last_frame`, `m2v`), `Aspect Ratio`, `Resolution`, `Duration`.
-   - **`Credit Ceiling`:** Để `0` (`Auto (--yes)`) nếu muốn chạy tự động theo báo giá CLI; hoặc đặt số credit tối đa cho phép cho mỗi cảnh để tránh vượt ngân sách.
-   - **Ảnh tham chiếu (`Reference Images`):** Khi chọn mode `first_last_frame` (1 ảnh đầu hoặc 2 ảnh đầu-cuối) hoặc `m2v`, bấm `Add Image...` để chọn file ảnh local. *(Mode `t2v` không nhận ảnh tham chiếu.)*
-   - Bấm `Save Scene` để lưu cảnh đang chọn, hoặc `Apply Settings to Pending` để áp dụng nhanh cấu hình đang chọn cho toàn bộ cảnh đang ở trạng thái `PENDING`.
-4. **Chạy tạo video hàng loạt:** Bấm `Start Batch Generation`. Ứng dụng sẽ chuyển sang màn hình `Generation Monitor` và xử lý tuần tự theo `Concurrency Limit`.
-5. *(Tùy chọn)* Sau khi project đã chạy ít nhất 1 lần, nút `Open Canvas Web` sẽ sáng lên để bạn mở trực tiếp Canvas chứa các video trên trình duyệt Dreamina.
+### Màn hình 2: `Video Studio` (Tạo Video độc lập)
+- Chỉ hiển thị và quản lý các project tạo Video.
+- Nạp trực tiếp toàn bộ model video khả dụng của tài khoản đang đăng nhập (`model ls --type video`), ưu tiên nhóm Seedance (`seedance_2.6`, `seedance_2.6_flash`, `seedance_2.5`, `seedance_2.0`, ...) cùng các model video khác trên tài khoản, và hiển thị huy hiệu **`Plan: <GÓI TÀI KHOẢN>`** (ví dụ `Plan: ULTRA`).
+- Cấu hình tự động cập nhật theo model + mode (`t2v`, `first_last_frame`, `m2v`): `Aspect Ratio`, `Resolution` (đánh dấu `[VIP]` theo spec của CLI), `Duration`, `Count`, `Reference Images` và `Credit Ceiling`.
 
-### Màn hình 3: `Generation Monitor` (Theo dõi & Xử lý sự cố)
-- Xem trạng thái từng cảnh theo thời gian thực (`PENDING` → `SUBMITTING` → `PROCESSING` → `COMPLETED` → `DOWNLOADING` → `VERIFIED`).
-- Bộ lọc theo `Project` và `Status`.
-- Điều khiển hàng đợi:
-  - `Start Queue` / `Pause` / `Resume` *(Pause chỉ dừng gửi thêm cảnh `PENDING` mới, các cảnh đang `PROCESSING` vẫn tiếp tục được theo dõi và tải về bình thường).*
-  - `Open Output Folder`: Mở nhanh thư mục chứa `scene_001.mp4`, `scene_002.mp4`, ...
-- Xử lý lỗi theo từng cảnh được chọn:
-  - `View Error Detail`: Xem thông báo lỗi chi tiết, `Task ID`, `Node ID`, `Resource ID`.
-  - `Retry Selected`: Chạy lại cảnh `FAILED` (nếu đã tạo xong video nhưng chỉ lỗi tải về, app sẽ tự chuyển sang tải lại mà **không tạo lại video / không tốn thêm credit**).
-  - `Re-download Selected`: Tải và kiểm tra lại file cho job đã có `Resource ID`.
-  - `Reconcile UNKNOWN`: Đối soát trạng thái thực tế trên server cho job `UNKNOWN` bằng `Task ID` cũ.
-  - `Manual Reset UNKNOWN -> PENDING`: Chỉ dùng sau khi bạn đã tự kiểm tra trên `Open Canvas Web` và chắc chắn cảnh đó chưa được tạo trên server.
+### Màn hình 3: `Image Studio` (Tạo Ảnh độc lập)
+- Chỉ hiển thị và quản lý các project tạo Ảnh.
+- Nạp trực tiếp toàn bộ model ảnh khả dụng của tài khoản đang đăng nhập (`model ls --type image`), ví dụ `Seedream 5.5`, `Seedream 5.0 Pro/Flash/Lite`, `Nano Banana 3 / 2.1 / Pro`, `GPT Image 2.6 / 2.5 / 2`.
+- Tự động bật/ẩn đúng các tham số mà model được chọn thực sự hỗ trợ: `Mode` (`t2i`, `i2i`), `Aspect Ratio` (khung hình), `Resolution` (`1K`, `1.5K`, `2K`, `3K`, `4K`, `8K`), `Quality` (`low`, `medium`, `high`, `xhigh`, `max`), `Background` (`auto`, `opaque`, `transparent`), `Count`, `Reference Images` và `Credit Ceiling`.
+- Ảnh tải về được xác minh định dạng (`.png`, `.jpg`, `.webp`, ...) và lưu thành `scene_001.png`, `scene_002.png`, ...
 
-### Màn hình 4: `Settings` (Cài đặt)
+> **Mẹo dùng chung cho cả 2 Studio:** Bấm `Refresh CLI Models` nếu bạn vừa đổi tài khoản hoặc nâng cấp gói trên web để nạp lại cấu hình mới nhất từ server (`--refresh`).
+
+### Màn hình 4: `Generation Monitor` (Theo dõi & Xử lý sự cố)
+- Theo dõi cả job `[VID]` và `[IMG]` theo thời gian thực (`PENDING` → `SUBMITTING` → `PROCESSING` → `COMPLETED` → `DOWNLOADING` → `VERIFIED`).
+- Bộ lọc theo `Project` và `Status`, điều khiển `Start Queue` / `Pause` / `Resume`, `Open Output Folder`, `View Error Detail`, `Retry Selected`, `Re-download Selected`, `Reconcile UNKNOWN`.
+
+### Màn hình 5: `Settings` (Cài đặt)
 - `Dreamina CLI Path`: Đường dẫn tới `dreamina-canvas.exe` (có nút `Auto-Detect`, `Test Connection`, **`Sign In`** và **`Sign Out`**).
 - `Concurrency Limit`: Số job chạy song song tối đa (mặc định `1` để an toàn credit/rate limit).
 - `Polling Interval`: Thời gian giữa các lần hỏi trạng thái CLI (mặc định `6s`, tối thiểu `5s`).

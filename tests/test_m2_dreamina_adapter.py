@@ -22,7 +22,9 @@ from dreamina_controller.adapters.dreamina import (
     DreaminaAdapter,
     ProcessExecutionResult,
     detect_cli_executable,
+    parse_image_models,
     parse_video_models,
+    validate_image_request,
     validate_video_request,
 )
 from dreamina_controller.adapters.dreamina.output_parser import parse_envelope, raise_for_error
@@ -76,6 +78,50 @@ SAMPLE_MODEL_LS_DATA = {
                         "types": [{"mediaType": "image", "min": 2, "max": 2}],
                     },
                 },
+            ],
+        },
+    ]
+}
+
+
+SAMPLE_IMAGE_LS_DATA = {
+    "items": [
+        {
+            "type": "image",
+            "model": "dreamina_gpt_image_2_6_flare",
+            "displayName": "GPT Image 2.6 Flare",
+            "modes": [
+                {
+                    "name": "t2i",
+                    "flags": [
+                        {"flag": "--prompt", "required": True, "minLength": 1, "maxLength": 7000},
+                        {"flag": "--ratio", "required": True, "values": ["1:1", "16:9", "9:16"], "defaultValue": "1:1"},
+                        {"flag": "--resolution", "required": True, "values": ["1K", "2K", "4K"], "defaultValue": "2K"},
+                        {"flag": "--quality", "required": False, "values": ["low", "medium", "high", "xhigh", "max"], "defaultValue": "medium"},
+                        {"flag": "--count", "required": False, "min": 1, "max": 4},
+                    ],
+                    "references": {"min": 0, "max": 0, "types": []},
+                    "vipRequired": False,
+                    "vipResolutions": ["1K", "2K", "4K"],
+                }
+            ],
+        },
+        {
+            "type": "image",
+            "model": "seedream_5.5",
+            "displayName": "Seedream 5.5",
+            "modes": [
+                {
+                    "name": "t2i",
+                    "flags": [
+                        {"flag": "--prompt", "required": True, "minLength": 1, "maxLength": 5000},
+                        {"flag": "--ratio", "required": False, "values": ["1:1", "16:9"], "defaultValue": "1:1"},
+                        {"flag": "--resolution", "required": True, "values": ["1.5K", "2K", "3K"], "defaultValue": "1.5K"},
+                        {"flag": "--background", "required": False, "values": ["auto", "opaque", "transparent"], "defaultValue": "auto"},
+                        {"flag": "--count", "required": False, "min": 1, "max": 8},
+                    ],
+                    "references": {"min": 0, "max": 0, "types": []},
+                }
             ],
         },
     ]
@@ -401,6 +447,57 @@ class TestDreaminaAdapter(unittest.TestCase):
             self.assertTrue(done_res.auth_status.logged_in)
 
             self.assertTrue(adapter.logout())
+
+    @patch("dreamina_controller.adapters.dreamina.process_runner.subprocess.run")
+    def test_list_all_video_and_image_models_and_submit_image(self, mock_run) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_exe = Path(tmp) / "dreamina-canvas.exe"
+            fake_exe.write_bytes(b"")
+            mock_run.side_effect = [
+                _proc(0, {"schemaVersion": "2", "ok": True, "data": SAMPLE_MODEL_LS_DATA}),
+                _proc(0, {"schemaVersion": "2", "ok": True, "data": SAMPLE_IMAGE_LS_DATA}),
+                _proc(
+                    0,
+                    {
+                        "schemaVersion": "2",
+                        "ok": True,
+                        "data": {
+                            "node": {"projectId": "proj-img", "nodeId": "node_img1"},
+                            "submission": {
+                                "submitId": "11111111-2222-3333-4444-555555555555",
+                                "state": "accepted",
+                                "resources": [{"resourceId": "res-img-1"}],
+                            },
+                        },
+                    },
+                ),
+            ]
+            adapter = DreaminaAdapter(cli_path=fake_exe)
+            # list_video_models returns all account video models (both seedance_2.0 and veo_3.1)
+            vids = adapter.list_video_models(only_seedance=False)
+            self.assertEqual([m.model for m in vids], ["seedance_2.0", "veo_3.1"])
+
+            imgs = adapter.list_image_models()
+            self.assertEqual([m.model for m in imgs], ["seedream_5.5", "dreamina_gpt_image_2_6_flare"])
+
+            res = adapter.submit_image_job(
+                project_id="proj-img",
+                prompt="A golden monkey portrait",
+                model="dreamina_gpt_image_2_6_flare",
+                submit_id="11111111-2222-3333-4444-555555555555",
+                mode="t2i",
+                ratio="16:9",
+                resolution="4K",
+                quality="xhigh",
+                count=2,
+                approve_yes=True,
+            )
+            self.assertEqual(res.node_id, "node_img1")
+            cmd_used = mock_run.call_args_list[-1].args[0]
+            self.assertIn("--quality", cmd_used)
+            self.assertIn("xhigh", cmd_used)
+            self.assertIn("--count", cmd_used)
+            self.assertIn("2", cmd_used)
 
 
 if __name__ == "__main__":

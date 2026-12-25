@@ -17,6 +17,7 @@ from dreamina_controller.utils.file_manager import (
 )
 from dreamina_controller.utils.media_probe import (
     MediaVerificationError,
+    probe_and_verify_image,
     probe_and_verify_video,
 )
 
@@ -70,7 +71,14 @@ class DownloadService:
             reason="starting_download",
         )
 
-        temp_path = build_temp_download_path(project.output_dir, job.scene_number, job.id)
+        is_image = project.media_type == "image"
+        temp_ext = ".img" if is_image else ".mp4"
+        temp_path = build_temp_download_path(
+            project.output_dir,
+            job.scene_number,
+            job.id,
+            ext=temp_ext,
+        )
         if temp_path.exists():
             temp_path.unlink(missing_ok=True)
 
@@ -98,7 +106,11 @@ class DownloadService:
                     f"SHA-256 checksum mismatch: expected {dl_result.sha256}, got {local_sha256}."
                 )
 
-            probe = probe_and_verify_video(temp_path, ffprobe_path=self._ffprobe_path)
+            if is_image:
+                probe, final_ext = probe_and_verify_image(temp_path, ffprobe_path=self._ffprobe_path)
+            else:
+                probe = probe_and_verify_video(temp_path, ffprobe_path=self._ffprobe_path)
+                final_ext = ".mp4"
 
             existing_asset = self._asset_repo.get_by_job_id(job.id)
             final_path = commit_verified_file(
@@ -106,6 +118,7 @@ class DownloadService:
                 output_dir=project.output_dir,
                 scene_number=job.scene_number,
                 job_id=job.id,
+                ext=final_ext,
                 owned_asset_path=existing_asset.file_path if existing_asset else None,
             )
 

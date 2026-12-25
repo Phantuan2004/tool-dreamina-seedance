@@ -293,6 +293,47 @@ class TestMilestone4DownloadAndAssets(unittest.TestCase):
             self.assertEqual(probe.video_codec, "h264")
             self.assertGreater(probe.duration or 0.0, 3.0)
 
+    def test_image_download_and_png_extension_verification(self) -> None:
+        proj = self.project_repo.create(
+            "ImageDL",
+            self.out_dir,
+            dreamina_project_id="canvas-img",
+            media_type="image",
+        )
+        job = self.job_repo.create(proj.id, 3, "Golden monkey", "seedream_5.5")
+        self.state_machine.transition(job.id, JobStatus.SUBMITTING, task_id="sub-img")
+        self.state_machine.transition(job.id, JobStatus.PROCESSING)
+        self.state_machine.transition(job.id, JobStatus.COMPLETED, resource_id="res-img")
+
+        png_bytes = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDRfake-png-content"
+
+        def ok_img_dl(*, project_id, resource_id, output_path):
+            Path(output_path).write_bytes(png_bytes)
+            return DownloadResult(
+                resource_id=resource_id,
+                path=str(output_path),
+                size=len(png_bytes),
+                sha256=compute_sha256(output_path),
+            )
+
+        self.adapter.download_resource.side_effect = ok_img_dl
+        with patch("dreamina_controller.utils.media_probe.find_ffprobe_executable", return_value=None):
+            dl_service = DownloadService(
+                adapter=self.adapter,
+                project_repo=self.project_repo,
+                job_repo=self.job_repo,
+                asset_repo=self.asset_repo,
+                state_machine=self.state_machine,
+            )
+            res = dl_service.download_and_verify_job(job.id)
+
+        self.assertEqual(res.status, JobStatus.VERIFIED)
+        asset = self.asset_repo.get_by_job_id(job.id)
+        assert asset is not None
+        self.assertEqual(Path(asset.file_path).name, "scene_003.png")
+        self.assertEqual(asset.format_name, "png")
+        self.assertTrue(Path(asset.file_path).is_file())
+
 
 if __name__ == "__main__":
     unittest.main()
