@@ -186,6 +186,21 @@ class TestDreaminaAdapter(unittest.TestCase):
         with self.assertRaises(CliOutputParseError):
             parse_envelope(ProcessExecutionResult(exit_code=0, stdout="not-json", stderr="", args=("version",)))
 
+    def test_error_json_envelope_on_stderr_with_empty_stdout(self) -> None:
+        stderr_payload = json.dumps(
+            {
+                "schemaVersion": "2",
+                "ok": False,
+                "error": {"code": 40011, "message": "No final result was observed within this wait period."},
+            }
+        )
+        raw20 = ProcessExecutionResult(exit_code=20, stdout="", stderr=stderr_payload, args=("auth", "wait"))
+        env = parse_envelope(raw20)
+        self.assertFalse(env.ok)
+        self.assertEqual(env.error["code"], 40011)
+        with self.assertRaises(CliIncompleteOperationError):
+            raise_for_error(raw20, env)
+
     @patch("dreamina_controller.adapters.dreamina.process_runner.subprocess.run")
     def test_timeout_raises_cli_timeout_error(self, mock_run) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -181,15 +181,25 @@ def _decode_json_object(stdout: str) -> dict[str, Any]:
 
 
 def parse_envelope(exec_result: ProcessExecutionResult) -> CliEnvelope:
-    """Parse ProcessExecutionResult stdout into CliEnvelope."""
-    try:
-        payload = _decode_json_object(exec_result.stdout)
-    except Exception as exc:
+    """Parse ProcessExecutionResult stdout or stderr JSON envelope into CliEnvelope."""
+    payload: dict[str, Any] | None = None
+    last_exc: Exception | None = None
+    for stream_text in (exec_result.stdout, exec_result.stderr):
+        if not stream_text:
+            continue
+        try:
+            payload = _decode_json_object(stream_text)
+            break
+        except Exception as exc:
+            last_exc = exc
+
+    if payload is None:
+        snippet = (exec_result.stdout or exec_result.stderr)[:300]
         raise CliOutputParseError(
-            f"Failed to parse CLI JSON output (exit={exec_result.exit_code}): {exec_result.stdout[:300]}",
+            f"Failed to parse CLI JSON output (exit={exec_result.exit_code}): {snippet}",
             exit_code=exec_result.exit_code,
             stderr=exec_result.stderr,
-        ) from exc
+        ) from last_exc
 
     return CliEnvelope(
         exit_code=exec_result.exit_code,

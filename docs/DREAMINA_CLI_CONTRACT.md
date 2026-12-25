@@ -43,7 +43,7 @@ Quy ước nhãn kiểm chứng:
     }
   }
   ```
-- Thất bại (`exit code != 0`):
+- Thất bại (`exit code != 0`) (**ghi ra `stderr`**, `stdout` thường rỗng — đã kiểm chứng thực tế trên exit `2`, `11`, `20`):
   ```json
   {
     "schemaVersion": "2",
