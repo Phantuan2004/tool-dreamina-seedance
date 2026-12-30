@@ -38,6 +38,7 @@ from dreamina_controller.services import (
     ProjectService,
     PromptImportItem,
     RecoveryService,
+    extract_image_prompt,
 )
 from dreamina_controller.utils import (
     extract_scene_number_from_filename,
@@ -514,6 +515,81 @@ class TestMilestone3SchedulerAndRecovery(unittest.TestCase):
                 ["res_scene_003", "res_character_hero", "res_bg_forest"],
             ],
         )
+
+    def test_scene_dot_header_parsing_and_image_prompt_auto_filter(self) -> None:
+        tmp = Path(self.tmp_dir.name)
+        script_file = tmp / "structured_scenes.txt"
+        script_file.write_text(
+            "Scene 1 · Style & Setting: 3D Pixar style, warm palette, soft golden lighting, 16:9. Cozy kitchen.\n"
+            "Characters & Props: Lan, 8yo, braided hair, yellow dress. Ceramic mug: blue, 10cm.\n"
+            "Opening frame: Medium shot, eye-level. Lan stands holding the mug. Starting expression: Gentle smile, bright eyes.\n"
+            "Negative prompt: No text, no subtitles, no split-screen.\n"
+            "\n"
+            "Shot 1 (0–4s): Static camera, medium shot. Lan lifts the mug. Expressions: Happy smile.\n"
+            "Shot 2 (4–8s): Hard cut. Slow push-in, close-up. Lan waves. Expressions: Cheerful eyes.\n"
+            "Audio: Voices: Young girl voice. Dialogue: Hello! Sound: Soft clink.\n"
+            "Rules & Negative prompt: Keep face consistent. No subtitles, no text on screen, no split-screen, no background music.\n"
+            "\n"
+            "Scene 2 · Style & Setting: 3D Pixar style, cool blue twilight, 16:9. Garden bench.\n"
+            "Characters & Props: Minh, 10yo, short hair, green hoodie. Toy lantern: brass, 15cm.\n"
+            "Opening frame: Wide shot, low angle. Minh holds the brass lantern. Starting expression: Curious raised eyebrows.\n"
+            "Shot 1 (0–5s): Slow pan right, medium wide shot. Minh lights the lantern. Expressions: Wonder.\n"
+            "Audio: Sound: Evening crickets.\n"
+            "Rules & Negative prompt: Keep outfit consistent. No subtitles.\n",
+            encoding="utf-8",
+        )
+
+        items = self.project_service.parse_prompts_file(script_file)
+        self.assertEqual(len(items), 2)
+        self.assertEqual(items[0].scene_number, 1)
+        self.assertEqual(items[1].scene_number, 2)
+        self.assertTrue(items[0].prompt.startswith("Style & Setting: 3D Pixar style"))
+        self.assertIn("Shot 1 (0–4s):", items[0].prompt)
+        self.assertIn("Rules & Negative prompt:", items[0].prompt)
+
+        # Video project keeps the full 8-line video structure
+        vid_proj = self.project_service.create_project("Structured Video", tmp / "vid", media_type="video")
+        vid_jobs = self.project_service.add_scenes(vid_proj.id, items)
+        self.assertIn("Shot 2 (4–8s):", vid_jobs[0].prompt)
+        self.assertIn("Audio:", vid_jobs[0].prompt)
+
+        # Image project receives the SAME full video script and auto-filters down to Image structure!
+        img_proj = self.project_service.create_project("Structured Image", tmp / "img", media_type="image")
+        img_jobs = self.project_service.add_scenes(img_proj.id, items)
+        self.assertEqual(
+            img_jobs[0].prompt,
+            "Style & Setting: 3D Pixar style, warm palette, soft golden lighting, 16:9. Cozy kitchen.\n"
+            "Characters & Props: Lan, 8yo, braided hair, yellow dress. Ceramic mug: blue, 10cm.\n"
+            "Opening frame: Medium shot, eye-level. Lan stands holding the mug. Starting expression: Gentle smile, bright eyes.\n"
+            "Negative prompt: No text, no subtitles, no split-screen.",
+        )
+        # Scene 2 had no Negative prompt line above Shot 1 -> auto-appends standard Negative prompt line
+        self.assertEqual(
+            img_jobs[1].prompt,
+            "Style & Setting: 3D Pixar style, cool blue twilight, 16:9. Garden bench.\n"
+            "Characters & Props: Minh, 10yo, short hair, green hoodie. Toy lantern: brass, 15cm.\n"
+            "Opening frame: Wide shot, low angle. Minh holds the brass lantern. Starting expression: Curious raised eyebrows.\n"
+            "Negative prompt: No text, no subtitles, no split-screen.",
+        )
+
+        # Pasting full video block with 'Scene 3 · ' directly into update_scene on Image project also auto-filters
+        updated = self.project_service.update_scene(
+            img_jobs[0].id,
+            prompt=(
+                "Scene 3 · Style & Setting: 3D style, 16:9. Park.\n"
+                "Characters & Props: Hero, 9yo.\n"
+                "Opening frame: Close-up. Starting expression: Smile.\n"
+                "Negative prompt: No text, no subtitles, no split-screen.\n"
+                "Shot 1 (0–4s): Zoom in.\n"
+                "Audio: Sound: Wind.\n"
+            ),
+        )
+        self.assertTrue(updated.prompt.startswith("Style & Setting: 3D style, 16:9. Park."))
+        self.assertNotIn("Shot 1", updated.prompt)
+        self.assertNotIn("Audio:", updated.prompt)
+
+        # Ordinary non-structured prompt stays untouched
+        self.assertEqual(extract_image_prompt("A cute monkey walking"), "A cute monkey walking")
 
 
 if __name__ == "__main__":

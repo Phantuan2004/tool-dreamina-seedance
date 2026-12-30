@@ -926,6 +926,78 @@ class TestMilestone5UIAndIntegration(unittest.TestCase):
             window.deleteLater()
             self.app.processEvents()
 
+    def test_default_mode_selects_max_reference_images_for_image_and_video(self) -> None:
+        ctx = build_application_context(self.config, adapter=self.adapter)
+        window = MainWindow(
+            config=ctx["config"],
+            db=ctx["db"],
+            event_bus=ctx["event_bus"],
+            adapter=ctx["adapter"],
+            project_service=ctx["project_service"],
+            generation_service=ctx["generation_service"],
+            download_service=ctx["download_service"],
+            recovery_service=ctx["recovery_service"],
+            scheduler=ctx["scheduler"],
+            job_repo=ctx["job_repo"],
+            asset_repo=ctx["asset_repo"],
+            settings_repo=ctx["settings_repo"],
+            auto_bootstrap=True,
+        )
+        try:
+            _pump_events_until(
+                self.app,
+                lambda: "MAESTRO" in window.video_studio_page.tier_badge_lbl.text()
+                and "Loaded" in window.video_studio_page.cap_status_lbl.text()
+                and "Loaded" in window.image_studio_page.cap_status_lbl.text()
+                and not window._workers
+                and not window.dashboard_page._workers
+                and not window.video_studio_page._workers
+                and not window.image_studio_page._workers,
+            )
+
+            # Video Studio picks 'm2v' (supports up to 9 image refs > 2 > 0)
+            self.assertEqual(window.video_studio_page.mode_combo.currentData(), "m2v")
+            self.assertTrue(window.video_studio_page.add_shared_ref_btn.isEnabled())
+            self.assertTrue(window.video_studio_page.add_ref_btn.isEnabled())
+
+            # Image Studio picks 'i2i' (supports up to 16 image refs > 0)
+            self.assertEqual(window.image_studio_page.mode_combo.currentData(), "i2i")
+            self.assertTrue(window.image_studio_page.add_shared_ref_btn.isEnabled())
+            self.assertTrue(window.image_studio_page.add_ref_btn.isEnabled())
+
+            # Saving a video-structured prompt in Image Studio UI filters it immediately
+            img_proj = ctx["project_service"].create_project(
+                "Filter UI Img",
+                self.root / "outputs" / "filter_ui",
+                media_type="image",
+            )
+            ctx["project_service"].add_scenes(
+                img_proj.id,
+                [PromptImportItem("Initial")],
+                default_model="dreamina_gpt_image_2_6_flare",
+            )
+            window.image_studio_page.reload_projects(select_project_id=img_proj.id)
+            window.switch_page(2)
+            window.image_studio_page.prompt_edit.setPlainText(
+                "Scene 1 · Style & Setting: 3D Pixar style, warm light, 16:9. Room.\n"
+                "Characters & Props: Boy, 8yo.\n"
+                "Opening frame: Wide shot. Starting expression: Smile.\n"
+                "Negative prompt: No text, no subtitles, no split-screen.\n"
+                "Shot 1 (0–4s): Push in.\n"
+                "Audio: Dialogue: Hi!\n"
+                "Rules & Negative prompt: Keep face. No subtitles.\n"
+            )
+            self.assertTrue(window.image_studio_page._save_selected_scene())
+            filtered_text = window.image_studio_page.prompt_edit.toPlainText()
+            self.assertNotIn("Shot 1", filtered_text)
+            self.assertNotIn("Audio:", filtered_text)
+            self.assertIn("Opening frame:", filtered_text)
+            self.assertIn("Negative prompt: No text, no subtitles, no split-screen.", filtered_text)
+        finally:
+            window.close()
+            window.deleteLater()
+            self.app.processEvents()
+
 
 if __name__ == "__main__":
     unittest.main()

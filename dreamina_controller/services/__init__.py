@@ -6,6 +6,7 @@ from dreamina_controller.services.project_service import (
     ProjectService,
     PromptImportItem,
     ReferenceAssignmentResult,
+    extract_image_prompt,
 )
 from dreamina_controller.services.recovery_service import RecoveryReport, RecoveryService
 
@@ -17,4 +18,5 @@ __all__ = [
     "RecoveryReport",
     "RecoveryService",
     "ReferenceAssignmentResult",
+    "extract_image_prompt",
 ]

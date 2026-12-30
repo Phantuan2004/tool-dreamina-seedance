@@ -140,6 +140,21 @@ class VideoModelSpec:
     def matching_modes(self, mode_name: str) -> list[VideoModeSpec]:
         return [m for m in self.modes if m.name == mode_name]
 
+    def max_image_reference_mode(self) -> str | None:
+        """Return the mode name supporting the highest number of image references."""
+        best_mode: str | None = None
+        best_score: tuple[int, int] = (-1, -1)
+        for mode in self.modes:
+            img_max = max(
+                (t.max_count for t in mode.references.types if t.media_type == "image"),
+                default=0,
+            )
+            score = (img_max, mode.references.max_total)
+            if score > best_score:
+                best_score = score
+                best_mode = mode.name
+        return best_mode
+
 
 @dataclass(frozen=True, slots=True)
 class ValidatedVideoRequest:

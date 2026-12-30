@@ -19,16 +19,24 @@ from dreamina_controller.utils.media_probe import (
     probe_and_verify_image,
     probe_and_verify_video,
 )
+from dreamina_controller.utils.prompt_parser import (
+    DEFAULT_IMAGE_NEGATIVE_PROMPT,
+    SCENE_HEADER_RE,
+    extract_image_prompt,
+)
 
 __all__ = [
+    "DEFAULT_IMAGE_NEGATIVE_PROMPT",
     "FileConflictError",
     "MediaProbeResult",
     "MediaVerificationError",
+    "SCENE_HEADER_RE",
     "build_scene_filename",
     "build_temp_download_path",
     "commit_verified_file",
     "compute_sha256",
     "detect_image_extension",
+    "extract_image_prompt",
     "extract_scene_number_from_filename",
     "find_ffprobe_executable",
     "index_images_by_scene_number",

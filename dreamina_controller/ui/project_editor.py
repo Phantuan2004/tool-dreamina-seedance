@@ -54,6 +54,7 @@ from dreamina_controller.services import (
     ProjectService,
     PromptImportItem,
     ReferenceAssignmentResult,
+    extract_image_prompt,
 )
 from dreamina_controller.ui.async_worker import run_in_background
 from dreamina_controller.ui.theme import format_prompt_preview, status_color
@@ -235,6 +236,7 @@ class ProjectEditorWidget(QWidget):
         self._loaded_config_project_id: int | None = None
         self._has_quality = False
         self._has_background = False
+        self._has_explicit_mode = False
 
         self._build_ui()
         self.retranslate_ui()
@@ -381,6 +383,7 @@ class ProjectEditorWidget(QWidget):
         self.model_combo = QComboBox()
         self.model_combo.currentIndexChanged.connect(self._on_model_changed)
         self.mode_combo = QComboBox()
+        self.mode_combo.activated.connect(self._mark_explicit_mode)
         self.mode_combo.currentIndexChanged.connect(self._on_mode_changed)
         self.ratio_combo = QComboBox()
         self.ratio_combo.currentIndexChanged.connect(self._on_batch_setting_changed)
@@ -749,7 +752,9 @@ class ProjectEditorWidget(QWidget):
             if seed_job is not None:
                 self._apply_settings_to_controls(seed_job.model, seed_job.settings)
             else:
-                self._load_studio_preset_into_controls()
+                self._has_explicit_mode = False
+                if not self._load_studio_preset_into_controls():
+                    self._apply_max_ref_default_mode()
 
         if row_to_select >= 0:
             self.scene_table.selectRow(row_to_select)
@@ -813,7 +818,27 @@ class ProjectEditorWidget(QWidget):
                 load_batch_config=not self.auto_sync_chk.isChecked(),
             )
 
+    def _mark_explicit_mode(self) -> None:
+        self._has_explicit_mode = True
+
+    def _preferred_default_mode(self, model_id: str) -> str:
+        spec = self._models_by_id.get(model_id)
+        if spec:
+            best = spec.max_image_reference_mode()
+            if best:
+                return best
+        return "i2i" if self._media_type == "image" else "m2v"
+
+    def _apply_max_ref_default_mode(self) -> None:
+        model_id = str(self.model_combo.currentData() or self.model_combo.currentText() or "")
+        preferred = self._preferred_default_mode(model_id)
+        with self._suppress_batch_sync():
+            self._populate_mode_combo(model_id, preferred)
+            chosen_mode = str(self.mode_combo.currentData() or self.mode_combo.currentText() or preferred)
+            self._populate_mode_constraints(model_id, chosen_mode, None)
+
     def _apply_settings_to_controls(self, model_id: str, settings: GenerationSettings) -> None:
+        self._has_explicit_mode = True
         with self._suppress_batch_sync():
             self._select_or_insert_combo(self.model_combo, model_id)
             self._populate_mode_combo(model_id, settings.mode)
@@ -856,8 +881,7 @@ class ProjectEditorWidget(QWidget):
 
     def _populate_model_combo(self) -> None:
         current_model = self.model_combo.currentData() or self.model_combo.currentText()
-        default_mode = "t2i" if self._media_type == "image" else "t2v"
-        current_mode = str(self.mode_combo.currentData() or self.mode_combo.currentText() or default_mode)
+        current_mode = str(self.mode_combo.currentData() or self.mode_combo.currentText() or "")
         with self._suppress_batch_sync():
             self.model_combo.clear()
             for model_id, spec in self._models_by_id.items():
@@ -867,19 +891,32 @@ class ProjectEditorWidget(QWidget):
             elif self.model_combo.count() > 0:
                 self.model_combo.setCurrentIndex(0)
             chosen_model = str(self.model_combo.currentData() or self.model_combo.currentText())
-            self._populate_mode_combo(chosen_model, current_mode)
-            chosen_mode = str(self.mode_combo.currentData() or self.mode_combo.currentText() or default_mode)
+            preferred_mode = (
+                current_mode
+                if (self._has_explicit_mode and current_mode)
+                else self._preferred_default_mode(chosen_model)
+            )
+            self._populate_mode_combo(chosen_model, preferred_mode)
+            chosen_mode = str(
+                self.mode_combo.currentData() or self.mode_combo.currentText() or preferred_mode
+            )
             self._populate_mode_constraints(chosen_model, chosen_mode, None)
 
     def _on_model_changed(self) -> None:
         if self._populating_controls:
             return
         model_id = str(self.model_combo.currentData() or self.model_combo.currentText())
-        default_mode = "t2i" if self._media_type == "image" else "t2v"
-        current_mode = str(self.mode_combo.currentData() or self.mode_combo.currentText() or default_mode)
+        current_mode = str(self.mode_combo.currentData() or self.mode_combo.currentText() or "")
+        preferred_mode = (
+            current_mode
+            if (self._has_explicit_mode and current_mode)
+            else self._preferred_default_mode(model_id)
+        )
         with self._suppress_batch_sync():
-            self._populate_mode_combo(model_id, current_mode)
-            chosen_mode = str(self.mode_combo.currentData() or self.mode_combo.currentText() or default_mode)
+            self._populate_mode_combo(model_id, preferred_mode)
+            chosen_mode = str(
+                self.mode_combo.currentData() or self.mode_combo.currentText() or preferred_mode
+            )
             self._populate_mode_constraints(model_id, chosen_mode, None)
         self._on_batch_setting_changed()
 
@@ -890,19 +927,26 @@ class ProjectEditorWidget(QWidget):
         if spec:
             for mode_name in spec.mode_names:
                 self.mode_combo.addItem(mode_name, mode_name)
+            if preferred_mode in spec.mode_names:
+                self._select_or_insert_combo(self.mode_combo, preferred_mode)
+            else:
+                self._select_or_insert_combo(self.mode_combo, self._preferred_default_mode(model_id))
         else:
-            fallbacks = ("t2i", "i2i") if self._media_type == "image" else ("t2v", "first_last_frame", "m2v")
+            fallbacks = ("i2i", "t2i") if self._media_type == "image" else ("m2v", "first_last_frame", "t2v")
             for fallback in fallbacks:
                 self.mode_combo.addItem(fallback, fallback)
-        self._select_or_insert_combo(self.mode_combo, preferred_mode)
+            self._select_or_insert_combo(self.mode_combo, preferred_mode or fallbacks[0])
         self.mode_combo.blockSignals(False)
 
     def _on_mode_changed(self) -> None:
         if self._populating_controls:
             return
         model_id = str(self.model_combo.currentData() or self.model_combo.currentText())
-        default_mode = "t2i" if self._media_type == "image" else "t2v"
-        mode_name = str(self.mode_combo.currentData() or self.mode_combo.currentText() or default_mode)
+        mode_name = str(
+            self.mode_combo.currentData()
+            or self.mode_combo.currentText()
+            or self._preferred_default_mode(model_id)
+        )
         with self._suppress_batch_sync():
             self._populate_mode_constraints(model_id, mode_name, None)
         self._on_batch_setting_changed()
@@ -990,7 +1034,11 @@ class ProjectEditorWidget(QWidget):
 
         max_refs = max(
             (m.references.max_total for m in mode_specs),
-            default=(0 if mode_name in ("t2v", "t2i") else 2),
+            default=(0 if mode_name in ("t2v", "t2i") else 9),
+        )
+        min_refs = min(
+            (m.references.min_total for m in mode_specs),
+            default=0,
         )
         refs_allowed = max_refs > 0
         self.add_shared_ref_btn.setEnabled(refs_allowed)
@@ -1002,6 +1050,10 @@ class ProjectEditorWidget(QWidget):
         if not refs_allowed:
             alt = "i2i" if self._media_type == "image" else "first_last_frame / m2v"
             self.ref_hint_lbl.setText(tr("studio.refs_unsupported", mode=mode_name, alt=alt))
+        elif min_refs > 0:
+            self.ref_hint_lbl.setText(
+                tr("studio.refs_supported_min", mode=mode_name, min_refs=min_refs, max_refs=max_refs)
+            )
         else:
             self.ref_hint_lbl.setText(tr("studio.refs_supported", mode=mode_name, max_refs=max_refs))
 
@@ -1090,21 +1142,22 @@ class ProjectEditorWidget(QWidget):
         }
         self._settings_repo.set(self._preset_storage_key(), json.dumps(payload, ensure_ascii=False))
 
-    def _load_studio_preset_into_controls(self) -> None:
+    def _load_studio_preset_into_controls(self) -> bool:
         if self._settings_repo is None:
-            return
+            return False
         raw = self._settings_repo.get(self._preset_storage_key())
         if not raw:
-            return
+            return False
         try:
             data = json.loads(raw)
             model_id = str(data.get("model") or "")
             if not model_id:
-                return
+                return False
             settings = GenerationSettings.from_json(data)
         except Exception:
-            return
+            return False
         self._apply_settings_to_controls(model_id, settings)
+        return True
 
     def _batch_template_settings(self) -> tuple[str, GenerationSettings]:
         """Return studio batch configuration + shared references (never includes per-scene images)."""
@@ -1162,7 +1215,7 @@ class ProjectEditorWidget(QWidget):
 
     def _current_editor_settings(self) -> tuple[str, GenerationSettings]:
         fallback_model = "seedream_5.5" if self._media_type == "image" else "seedance_2.0_fast"
-        fallback_mode = "t2i" if self._media_type == "image" else "t2v"
+        fallback_mode = "i2i" if self._media_type == "image" else "m2v"
         fallback_ratio = "1:1" if self._media_type == "image" else "16:9"
         fallback_res = "2K" if self._media_type == "image" else "720p"
 
@@ -1293,6 +1346,13 @@ class ProjectEditorWidget(QWidget):
                 QMessageBox.information(self, tr("studio.dlg.import_title"), tr("studio.dlg.import_empty"))
                 return
             model_id, settings = self._batch_template_settings()
+            filtered_count = 0
+            if self._media_type == "image":
+                filtered_count = sum(
+                    1
+                    for it in items
+                    if extract_image_prompt(it.prompt) != it.prompt.strip()
+                )
             added = self._project_service.add_scenes(
                 self._current_project.id,
                 items,
@@ -1303,9 +1363,12 @@ class ProjectEditorWidget(QWidget):
             self._load_project(self._current_project.id)
             if self._on_projects_changed:
                 self._on_projects_changed()
-            QMessageBox.information(
-                self, tr("studio.dlg.import_title"), tr("studio.dlg.import_done", count=len(added))
+            done_msg = (
+                tr("studio.dlg.import_done_filtered", count=len(added), filtered=filtered_count)
+                if filtered_count > 0
+                else tr("studio.dlg.import_done", count=len(added))
             )
+            QMessageBox.information(self, tr("studio.dlg.import_title"), done_msg)
         except Exception as exc:
             QMessageBox.warning(self, tr("studio.dlg.import_failed"), str(exc))
 

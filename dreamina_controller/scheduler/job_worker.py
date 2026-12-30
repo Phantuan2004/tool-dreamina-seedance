@@ -25,6 +25,7 @@ from dreamina_controller.core.logger import get_logger
 from dreamina_controller.models import GenerationJob, JobStatus, Project
 from dreamina_controller.repositories import JobRepository, ProjectRepository
 from dreamina_controller.scheduler.state_machine import JobStateMachine
+from dreamina_controller.utils.prompt_parser import extract_image_prompt
 
 
 logger = get_logger("scheduler.job_worker")
@@ -200,9 +201,14 @@ class JobWorker:
         )
 
         try:
+            effective_prompt = (
+                extract_image_prompt(submitting_job.prompt)
+                if project.media_type == "image"
+                else submitting_job.prompt
+            )
             common_kwargs = {
                 "project_id": canvas_id,
-                "prompt": submitting_job.prompt,
+                "prompt": effective_prompt,
                 "model": submitting_job.model,
                 "submit_id": submit_id,
                 "mode": settings.mode,

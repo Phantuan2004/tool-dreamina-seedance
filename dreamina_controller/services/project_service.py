@@ -22,9 +22,11 @@ from dreamina_controller.utils.file_manager import (
     index_images_by_scene_number,
     list_image_files,
 )
-
-
-SCENE_HEADER_RE = re.compile(r"^\s*scene\s+(\d+)\s*[:.\-]?\s*(.*)$", re.IGNORECASE)
+from dreamina_controller.utils.prompt_parser import (
+    DEFAULT_IMAGE_NEGATIVE_PROMPT,
+    SCENE_HEADER_RE,
+    extract_image_prompt,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,6 +132,8 @@ class ProjectService:
         batch: list[tuple[int, str, str, GenerationSettings]] = []
         for item in items:
             prompt_text = item.prompt.strip()
+            if project.media_type == "image":
+                prompt_text = extract_image_prompt(prompt_text)
             if not prompt_text:
                 continue
             if item.scene_number is not None:
@@ -327,9 +331,15 @@ class ProjectService:
             raise ValueError(f"Scene job {job_id} not found.")
         if job.status not in (JobStatus.PENDING, JobStatus.FAILED, JobStatus.CANCELLED):
             raise ValueError(f"Cannot edit scene while job is in state {job.status.value}.")
+        normalized_prompt: str | None = None
+        if prompt is not None:
+            normalized_prompt = prompt.strip()
+            project = self._project_repo.get_by_id(job.project_id)
+            if project is not None and project.media_type == "image":
+                normalized_prompt = extract_image_prompt(normalized_prompt)
         updated = self._job_repo.update_prompt_and_settings(
             job_id,
-            prompt=prompt.strip() if prompt is not None else None,
+            prompt=normalized_prompt,
             model=model,
             settings=settings,
         )
@@ -390,7 +400,10 @@ class ProjectService:
         for line in lines:
             stripped = line.strip()
             if not stripped:
-                flush_current()
+                # When explicit Scene headers are present, only split on the next Scene header
+                # so internal blank lines inside a Scene block stay intact.
+                if not has_scene_headers:
+                    flush_current()
                 continue
             header_match = SCENE_HEADER_RE.match(stripped)
             if header_match:

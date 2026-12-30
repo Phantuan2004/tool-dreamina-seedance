@@ -320,6 +320,10 @@
    'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
    'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\utils\\media_probe.py',
    'PYMODULE'),
+  ('dreamina_controller.utils.prompt_parser',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\utils\\prompt_parser.py',
+   'PYMODULE'),
   ('email',
    'C:\\Users\\Tuan '
    'Izi\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\email\\__init__.py',

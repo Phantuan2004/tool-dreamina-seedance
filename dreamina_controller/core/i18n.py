@@ -173,6 +173,10 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "studio.refs_unsupported": "Mode '{mode}' does not support reference images. Switch to {alt}.",
         "studio.refs_supported": "Mode '{mode}' accepts up to {max_refs} total image(s) (Shared + Scene).",
+        "studio.refs_supported_min": (
+            "Mode '{mode}' supports {min_refs}..{max_refs} image(s) (Shared + Scene). "
+            "Add >= {min_refs} image(s) or switch to text-only if not using references."
+        ),
         "studio.save_scene": "Save Scene",
         "studio.apply_pending": "Apply to All Pending",
         "studio.apply_all_pending_chk": "Auto-apply config to all PENDING scenes",
@@ -195,6 +199,10 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "studio.dlg.import_filter": "Prompt Files (*.txt *.csv *.json);;All Files (*.*)",
         "studio.dlg.import_empty": "No valid prompts found in file.",
         "studio.dlg.import_done": "Imported {count} scene(s).",
+        "studio.dlg.import_done_filtered": (
+            "Imported {count} scene(s).\n"
+            "Auto-filtered {filtered} video-structured prompt(s) to Image structure."
+        ),
         "studio.dlg.import_failed": "Import Failed",
         "studio.dlg.add_scene_prompt": "Prompt:",
         "studio.dlg.cannot_delete_title": "Cannot Delete",
@@ -490,6 +498,10 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "studio.refs_unsupported": "Chế độ '{mode}' không hỗ trợ ảnh tham chiếu. Hãy chuyển sang {alt}.",
         "studio.refs_supported": "Chế độ '{mode}' hỗ trợ tối đa {max_refs} ảnh (Ảnh chung + Ảnh cảnh).",
+        "studio.refs_supported_min": (
+            "Chế độ '{mode}' hỗ trợ {min_refs}–{max_refs} ảnh (Ảnh chung + Ảnh cảnh). "
+            "Thêm ít nhất {min_refs} ảnh hoặc chuyển về chế độ chỉ dùng chữ nếu không dùng ảnh tham chiếu."
+        ),
         "studio.save_scene": "Lưu cảnh này",
         "studio.apply_pending": "Áp dụng cho tất cả PENDING",
         "studio.apply_all_pending_chk": "Tự động áp dụng cấu hình cho tất cả cảnh PENDING",
@@ -512,6 +524,10 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "studio.dlg.import_filter": "File Prompt (*.txt *.csv *.json);;Tất cả (*.*)",
         "studio.dlg.import_empty": "Không tìm thấy prompt hợp lệ trong file.",
         "studio.dlg.import_done": "Đã nhập {count} phân cảnh.",
+        "studio.dlg.import_done_filtered": (
+            "Đã nhập {count} phân cảnh.\n"
+            "Đã tự động lọc {filtered} prompt cấu trúc video sang đúng mẫu Tạo Ảnh."
+        ),
         "studio.dlg.import_failed": "Nhập file thất bại",
         "studio.dlg.add_scene_prompt": "Prompt:",
         "studio.dlg.cannot_delete_title": "Không thể xóa",
