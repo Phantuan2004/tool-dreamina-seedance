@@ -103,6 +103,32 @@ class JobWorker:
                     if evt is not None:
                         evt.set()
 
+    @staticmethod
+    def _is_canvas_unavailable_error(exc: DreaminaCliError) -> bool:
+        msg = (exc.message or "").lower()
+        return "canvas is unavailable" in msg or "canvas not found" in msg
+
+    def _recreate_dreamina_canvas(self, project: Project, stale_canvas_id: str) -> str:
+        """Recreate and persist a new Dreamina Canvas when the bound canvas is unavailable."""
+        with self._canvas_lock:
+            fresh = self._project_repo.get_by_id(project.id)
+            if fresh and fresh.dreamina_project_id and fresh.dreamina_project_id != stale_canvas_id:
+                return fresh.dreamina_project_id
+            canvas = self._adapter.create_canvas(project.name)
+            self._project_repo.bind_dreamina_canvas(
+                project.id,
+                canvas.project_id,
+                canvas.web_url,
+            )
+            logger.warning(
+                "Recreated Dreamina Canvas for project %s ('%s'): %s -> %s",
+                project.id,
+                project.name,
+                stale_canvas_id,
+                canvas.project_id,
+            )
+            return canvas.project_id
+
     def ensure_dreamina_canvas(self, project: Project) -> str:
         """Return existing Dreamina Canvas project_id or create and persist one atomically."""
         if project.dreamina_project_id:
@@ -170,10 +196,15 @@ class JobWorker:
             )
 
         settings = job.settings
+        ref_paths = settings.effective_reference_images()
         uploaded_refs: list[str] = []
-        for ref_path in settings.effective_reference_images():
+        retried_stale_canvas = False
+        while True:
+            uploaded_refs.clear()
             try:
-                uploaded_refs.append(self._upload_reference_cached(canvas_id, ref_path))
+                for ref_path in ref_paths:
+                    uploaded_refs.append(self._upload_reference_cached(canvas_id, ref_path))
+                break
             except CliAuthRequiredError as exc:
                 self._publish_auth_required(exc.message)
                 return self._state_machine.transition(
@@ -183,6 +214,26 @@ class JobWorker:
                     reason="auth_required_during_upload",
                 )
             except DreaminaCliError as exc:
+                if not retried_stale_canvas and self._is_canvas_unavailable_error(exc):
+                    retried_stale_canvas = True
+                    try:
+                        canvas_id = self._recreate_dreamina_canvas(project, canvas_id)
+                        continue
+                    except CliAuthRequiredError as auth_exc:
+                        self._publish_auth_required(auth_exc.message)
+                        return self._state_machine.transition(
+                            job.id,
+                            JobStatus.FAILED,
+                            error_message=auth_exc.message,
+                            reason="auth_required_before_submit",
+                        )
+                    except DreaminaCliError as create_exc:
+                        return self._state_machine.transition(
+                            job.id,
+                            JobStatus.FAILED,
+                            error_message=f"Failed to recreate Dreamina canvas: {create_exc.message}",
+                            reason="canvas_create_failed",
+                        )
                 return self._state_machine.transition(
                     job.id,
                     JobStatus.FAILED,

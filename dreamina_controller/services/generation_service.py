@@ -41,8 +41,22 @@ class GenerationService:
     def resume_batch(self) -> None:
         self._scheduler.resume()
 
+    def stop_batch(self) -> None:
+        """Immediately stop the queue from dispatching or polling further jobs."""
+        self._scheduler.stop(wait=False, reason="user_stopped")
+
     def stop_scheduler(self, wait: bool = True) -> None:
         self._scheduler.stop(wait=wait)
+
+    def retry_all_failed(self, project_id: int | None = None) -> int:
+        """Re-queue all FAILED jobs in a project (or globally) without creating duplicates."""
+        jobs = self._job_repo.list_incomplete(project_id=project_id)
+        retried = 0
+        for job in jobs:
+            if job.status == JobStatus.FAILED:
+                self.retry_job(job.id)
+                retried += 1
+        return retried
 
     def retry_job(self, job_id: int) -> GenerationJob:
         """Retry a FAILED/UNKNOWN/CANCELLED job safely without creating duplicates."""

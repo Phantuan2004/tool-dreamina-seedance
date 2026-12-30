@@ -365,7 +365,15 @@ class MainWindow(QMainWindow):
             )
         elif event_name == "scheduler.auth_required":
             self.statusBar().showMessage(tr("status.auth_required", msg=payload.get("message", "")))
-        elif event_name in ("scheduler.started", "scheduler.paused", "scheduler.resumed", "scheduler.stopped"):
+        elif event_name == "scheduler.stopped":
+            self.monitor_page.refresh_table()
+            reason = payload.get("reason")
+            if reason == "job_failed":
+                err = payload.get("error_message") or ""
+                self.statusBar().showMessage(tr("status.batch_stopped_failed", err=err))
+            elif reason == "user_stopped":
+                self.statusBar().showMessage(tr("status.batch_stopped"))
+        elif event_name in ("scheduler.started", "scheduler.paused", "scheduler.resumed"):
             self.monitor_page.refresh_table()
 
     def _on_periodic_tick(self) -> None:

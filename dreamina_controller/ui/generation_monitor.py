@@ -104,12 +104,22 @@ class GenerationMonitorWidget(QWidget):
         self.pause_btn.clicked.connect(self._pause_queue)
         self.resume_btn = QPushButton()
         self.resume_btn.clicked.connect(self._resume_queue)
+        self.stop_btn = QPushButton()
+        self.stop_btn.setObjectName("DangerButton")
+        self.stop_btn.clicked.connect(self._stop_queue)
         self.open_folder_btn = QPushButton()
         self.open_folder_btn.clicked.connect(self._open_output_folder)
         self.refresh_btn = QPushButton()
         self.refresh_btn.clicked.connect(self.refresh_table)
 
-        for btn in (self.start_btn, self.pause_btn, self.resume_btn, self.open_folder_btn, self.refresh_btn):
+        for btn in (
+            self.start_btn,
+            self.pause_btn,
+            self.resume_btn,
+            self.stop_btn,
+            self.open_folder_btn,
+            self.refresh_btn,
+        ):
             toolbar.addWidget(btn)
         root.addLayout(toolbar)
 
@@ -134,6 +144,8 @@ class GenerationMonitorWidget(QWidget):
         bottom = QHBoxLayout()
         self.retry_btn = QPushButton()
         self.retry_btn.clicked.connect(self._retry_selected)
+        self.retry_all_btn = QPushButton()
+        self.retry_all_btn.clicked.connect(self._retry_all_failed)
         self.redownload_btn = QPushButton()
         self.redownload_btn.clicked.connect(self._redownload_selected)
         self.reconcile_btn = QPushButton()
@@ -148,6 +160,7 @@ class GenerationMonitorWidget(QWidget):
 
         for btn in (
             self.retry_btn,
+            self.retry_all_btn,
             self.redownload_btn,
             self.reconcile_btn,
             self.reset_unknown_btn,
@@ -169,6 +182,7 @@ class GenerationMonitorWidget(QWidget):
         self.start_btn.setText(tr("monitor.start_queue"))
         self.pause_btn.setText(tr("monitor.pause"))
         self.resume_btn.setText(tr("monitor.resume"))
+        self.stop_btn.setText(tr("monitor.stop_queue"))
         self.open_folder_btn.setText(tr("monitor.open_folder"))
         self.refresh_btn.setText(tr("common.refresh"))
         self.table.setHorizontalHeaderLabels(
@@ -183,6 +197,7 @@ class GenerationMonitorWidget(QWidget):
             ]
         )
         self.retry_btn.setText(tr("monitor.retry"))
+        self.retry_all_btn.setText(tr("monitor.retry_all_failed"))
         self.redownload_btn.setText(tr("monitor.redownload"))
         self.reconcile_btn.setText(tr("monitor.reconcile"))
         self.reset_unknown_btn.setText(tr("monitor.reset_unknown"))
@@ -232,13 +247,23 @@ class GenerationMonitorWidget(QWidget):
             action_hint = self._action_hint(job)
             prompt_item = QTableWidgetItem(format_prompt_preview(job.prompt))
             prompt_item.setToolTip(job.prompt)
+            end_ts = job.completed_at
+            if end_ts is None and job.status in (
+                JobStatus.FAILED,
+                JobStatus.CANCELLED,
+                JobStatus.VERIFIED,
+                JobStatus.COMPLETED,
+                JobStatus.UNKNOWN,
+            ):
+                end_ts = job.updated_at
+
             items = [
                 QTableWidgetItem(f"{job.scene_number:03d} [{kind_tag}]"),
                 prompt_item,
                 QTableWidgetItem(job.task_id or "-"),
                 QTableWidgetItem(job.status.value),
                 QTableWidgetItem(format_timestamp_short(job.submitted_at)),
-                QTableWidgetItem(format_elapsed(job.submitted_at, job.completed_at)),
+                QTableWidgetItem(format_elapsed(job.submitted_at, end_ts)),
                 QTableWidgetItem(action_hint),
             ]
             items[3].setForeground(QColor(status_color(job.status)))
@@ -249,15 +274,32 @@ class GenerationMonitorWidget(QWidget):
                 self.table.selectRow(row)
 
     def _update_queue_label(self) -> None:
-        if self._scheduler.is_running:
+        running = self._scheduler.is_running
+        paused = self._scheduler.is_paused
+        if running:
             state = (
                 tr("monitor.queue.paused")
-                if self._scheduler.is_paused
+                if paused
                 else tr("monitor.queue.running", concurrency=self._scheduler.concurrency)
             )
+            self.queue_state_lbl.setStyleSheet("color: #58A6FF;")
+        elif self._scheduler.last_stop_reason == "job_failed" and any(
+            j.status == JobStatus.FAILED for j in self._jobs
+        ):
+            state = tr("monitor.queue.stopped_failed")
+            self.queue_state_lbl.setStyleSheet("color: #F85149; font-weight: 600;")
+        elif self._scheduler.last_stop_reason == "user_stopped":
+            state = tr("monitor.queue.stopped")
+            self.queue_state_lbl.setStyleSheet("color: #D29922;")
         else:
             state = tr("monitor.queue.idle")
+            self.queue_state_lbl.setStyleSheet("color: #9AA0A6;")
         self.queue_state_lbl.setText(tr("monitor.queue_lbl", state=state))
+
+        self.start_btn.setEnabled(not running)
+        self.pause_btn.setEnabled(running and not paused)
+        self.resume_btn.setEnabled(running and paused)
+        self.stop_btn.setEnabled(running)
 
     @staticmethod
     def _action_hint(job: GenerationJob) -> str:
@@ -293,6 +335,10 @@ class GenerationMonitorWidget(QWidget):
             self._generation_service.resume_batch()
         self._update_queue_label()
 
+    def _stop_queue(self) -> None:
+        self._generation_service.stop_batch()
+        self._update_queue_label()
+
     def _open_output_folder(self) -> None:
         proj_id = self.project_filter_combo.currentData()
         if proj_id is None and self._jobs:
@@ -313,6 +359,22 @@ class GenerationMonitorWidget(QWidget):
             self._generation_service.retry_job(job.id)
             if not self._scheduler.is_running:
                 self._generation_service.start_batch(job.project_id)
+            self.refresh_table()
+        except Exception as exc:
+            QMessageBox.warning(self, tr("monitor.dlg.retry_failed"), str(exc))
+
+    def _retry_all_failed(self) -> None:
+        proj_id = self.project_filter_combo.currentData()
+        pid = int(proj_id) if proj_id is not None else None
+        try:
+            count = self._generation_service.retry_all_failed(pid)
+            if count == 0:
+                QMessageBox.information(
+                    self, tr("monitor.retry_all_failed"), tr("monitor.dlg.no_failed_jobs")
+                )
+                return
+            if not self._scheduler.is_running:
+                self._generation_service.start_batch(pid)
             self.refresh_table()
         except Exception as exc:
             QMessageBox.warning(self, tr("monitor.dlg.retry_failed"), str(exc))

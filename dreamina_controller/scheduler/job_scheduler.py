@@ -48,6 +48,11 @@ class JobScheduler:
         self._in_flight: dict[int, Future] = {}
         self._submitting_ids: set[int] = set()
         self._last_polled_at: dict[int, float] = {}
+        self._stop_on_failure = False
+        self._failure_detected = False
+        self._failure_reason: str | None = None
+        self._last_stop_reason: str | None = None
+        self._dispatched_job_ids: set[int] = set()
 
     @property
     def is_running(self) -> bool:
@@ -58,6 +63,16 @@ class JobScheduler:
     def is_paused(self) -> bool:
         with self._lock:
             return self._paused
+
+    @property
+    def last_stop_reason(self) -> str | None:
+        with self._lock:
+            return self._last_stop_reason
+
+    @property
+    def failure_reason(self) -> str | None:
+        with self._lock:
+            return self._failure_reason
 
     @property
     def concurrency(self) -> int:
@@ -72,11 +87,16 @@ class JobScheduler:
         with self._lock:
             self._polling_interval = max(1.0, float(seconds))
 
-    def start(self, project_id: int | None = None) -> None:
+    def start(self, project_id: int | None = None, *, stop_on_failure: bool = False) -> None:
         """Start background scheduling loop if not already running."""
         with self._lock:
             self._project_filter = project_id
             self._paused = False
+            self._stop_on_failure = bool(stop_on_failure)
+            self._failure_detected = False
+            self._failure_reason = None
+            self._last_stop_reason = None
+            self._dispatched_job_ids.clear()
             if self.is_running:
                 return
             self._stop_event.clear()
@@ -102,15 +122,18 @@ class JobScheduler:
             self._paused = False
         self._publish("scheduler.resumed", {})
 
-    def stop(self, wait: bool = True) -> None:
+    def stop(self, wait: bool = True, *, reason: str = "user_stopped") -> None:
         """Stop scheduler loop and shut down worker executor."""
         self._stop_event.set()
         thread = None
         executor = None
         with self._lock:
+            self._paused = False
+            self._project_filter = None
+            self._last_stop_reason = reason
             thread = self._thread
             executor = self._executor
-        if wait and thread is not None and thread.is_alive():
+        if wait and thread is not None and thread.is_alive() and thread is not threading.current_thread():
             thread.join(timeout=10.0)
         if executor is not None:
             executor.shutdown(wait=wait)
@@ -119,7 +142,28 @@ class JobScheduler:
             self._executor = None
             self._in_flight.clear()
             self._submitting_ids.clear()
-        self._publish("scheduler.stopped", {})
+            self._dispatched_job_ids.clear()
+        self._publish("scheduler.stopped", {"reason": reason, "error_message": self._failure_reason})
+
+    def _auto_stop_from_loop(self, *, reason: str, error_message: str | None = None) -> None:
+        """Cleanly terminate the background loop from inside _run_loop when idle or failed."""
+        self._stop_event.set()
+        executor = None
+        with self._lock:
+            self._paused = False
+            self._project_filter = None
+            self._last_stop_reason = reason
+            if error_message is not None:
+                self._failure_reason = error_message
+            executor = self._executor
+            self._executor = None
+            self._thread = None
+            self._in_flight.clear()
+            self._submitting_ids.clear()
+            self._dispatched_job_ids.clear()
+        if executor is not None:
+            executor.shutdown(wait=False)
+        self._publish("scheduler.stopped", {"reason": reason, "error_message": error_message})
 
     def run_once(self, project_id: int | None = None) -> None:
         """Run one scheduling pass synchronously (useful for deterministic unit tests)."""
@@ -148,22 +192,46 @@ class JobScheduler:
             self._stop_event.wait(self._tick_interval)
 
     def _cleanup_completed_futures(self) -> None:
+        finished_ids: list[int] = []
         with self._lock:
             done_ids = [jid for jid, fut in self._in_flight.items() if fut.done()]
             for jid in done_ids:
                 fut = self._in_flight.pop(jid)
                 self._submitting_ids.discard(jid)
+                finished_ids.append(jid)
                 exc = fut.exception()
                 if exc is not None:
                     logger.error("Worker future for job %s raised: %s", jid, exc)
+                    if self._stop_on_failure:
+                        self._failure_detected = True
+                        self._failure_reason = str(exc)
+
+        if finished_ids and self._stop_on_failure:
+            for jid in finished_ids:
+                job = self._job_repo.get_by_id(jid)
+                if job is not None and job.status == JobStatus.FAILED:
+                    with self._lock:
+                        self._failure_detected = True
+                        self._failure_reason = job.error_message or f"Scene {job.scene_number:03d} failed"
+                    break
 
     def _schedule_pass(self) -> None:
         with self._lock:
             project_id = self._project_filter
             paused = self._paused
             executor = self._executor
+            failure_detected = self._failure_detected
+            failure_reason = self._failure_reason
             if executor is None:
                 return
+
+        if failure_detected:
+            with self._lock:
+                still_in_flight = len(self._in_flight)
+            if still_in_flight == 0 and self._thread is threading.current_thread():
+                logger.warning("Stopping scheduler due to job failure: %s", failure_reason)
+                self._auto_stop_from_loop(reason="job_failed", error_message=failure_reason)
+            return
 
         incomplete = self._job_repo.list_incomplete(project_id=project_id)
         now = time.monotonic()
@@ -179,6 +247,7 @@ class JobScheduler:
                 if now - last < self._polling_interval:
                     continue
                 self._last_polled_at[job.id] = now
+                self._dispatched_job_ids.add(job.id)
                 fut = executor.submit(self._worker.poll_job, job.id)
                 self._in_flight[job.id] = fut
 
@@ -190,6 +259,7 @@ class JobScheduler:
                 with self._lock:
                     if job.id in self._in_flight:
                         continue
+                    self._dispatched_job_ids.add(job.id)
                     fut = executor.submit(self._download_worker, job.id)
                     self._in_flight[job.id] = fut
 
@@ -206,18 +276,29 @@ class JobScheduler:
             in_flight_submit_ids = self._submitting_ids & set(self._in_flight.keys())
             effective_active = len(remote_active_ids | in_flight_submit_ids)
             available_slots = self._concurrency - effective_active
-            if available_slots <= 0:
-                return
+            if available_slots > 0:
+                pending_jobs = [
+                    j
+                    for j in incomplete
+                    if j.status == JobStatus.PENDING and j.id not in self._in_flight
+                ]
+                for job in pending_jobs[:available_slots]:
+                    self._submitting_ids.add(job.id)
+                    self._dispatched_job_ids.add(job.id)
+                    fut = executor.submit(self._worker.submit_job, job.id)
+                    self._in_flight[job.id] = fut
 
-            pending_jobs = [
-                j
-                for j in incomplete
-                if j.status == JobStatus.PENDING and j.id not in self._in_flight
-            ]
-            for job in pending_jobs[:available_slots]:
-                self._submitting_ids.add(job.id)
-                fut = executor.submit(self._worker.submit_job, job.id)
-                self._in_flight[job.id] = fut
+            runnable_statuses = (
+                (JobStatus.PENDING, JobStatus.SUBMITTING, JobStatus.PROCESSING, JobStatus.COMPLETED, JobStatus.DOWNLOADING)
+                if self._download_worker is not None
+                else (JobStatus.PENDING, JobStatus.SUBMITTING, JobStatus.PROCESSING)
+            )
+            has_runnable = any(j.status in runnable_statuses for j in incomplete)
+            in_flight_count = len(self._in_flight)
+
+        if not has_runnable and in_flight_count == 0 and self._thread is threading.current_thread():
+            logger.info("Scheduler queue finished with no remaining runnable jobs; stopping automatically.")
+            self._auto_stop_from_loop(reason="completed")
 
     def _publish(self, event_name: str, payload: dict) -> None:
         if self._event_bus is not None:

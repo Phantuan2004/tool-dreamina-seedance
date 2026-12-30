@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from dreamina_controller.core.database import utc_now_iso
 from dreamina_controller.core.events import EventBus
 from dreamina_controller.core.logger import get_logger
 from dreamina_controller.models.generation_job import GenerationJob, JobStatus
@@ -14,7 +15,7 @@ logger = get_logger("scheduler.state_machine")
 
 
 ALLOWED_TRANSITIONS: dict[JobStatus, frozenset[JobStatus]] = {
-    JobStatus.PENDING: frozenset({JobStatus.SUBMITTING, JobStatus.CANCELLED}),
+    JobStatus.PENDING: frozenset({JobStatus.SUBMITTING, JobStatus.FAILED, JobStatus.CANCELLED}),
     JobStatus.SUBMITTING: frozenset(
         {
             JobStatus.PROCESSING,
@@ -125,6 +126,17 @@ class JobStateMachine:
         if not self.can_transition(current.status, to_status):
             raise InvalidStateTransitionError(job_id, current.status, to_status)
 
+        effective_submitted_at = submitted_at
+        effective_completed_at = completed_at
+        if to_status in (JobStatus.FAILED, JobStatus.CANCELLED, JobStatus.VERIFIED):
+            if effective_completed_at is _UNSET:
+                effective_completed_at = utc_now_iso()
+        elif to_status == JobStatus.PENDING:
+            if effective_submitted_at is _UNSET:
+                effective_submitted_at = None
+            if effective_completed_at is _UNSET:
+                effective_completed_at = None
+
         updated = self._job_repo.update_state(
             job_id,
             to_status,
@@ -133,8 +145,8 @@ class JobStateMachine:
             resource_id=resource_id,
             error_message=error_message,
             retry_count=retry_count,
-            submitted_at=submitted_at,
-            completed_at=completed_at,
+            submitted_at=effective_submitted_at,
+            completed_at=effective_completed_at,
         )
         assert updated is not None
 

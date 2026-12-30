@@ -639,6 +639,175 @@ class TestMilestone3SchedulerAndRecovery(unittest.TestCase):
         self.assertEqual([j.settings.duration for j in updated], [5, 7, 9, 11, 13])
         self.assertTrue(all(j.settings.resolution == "1080p" and j.settings.mode == "m2v" for j in updated))
 
+    def test_failed_scene_stops_alone_while_other_scenes_continue(self) -> None:
+        proj = self.project_repo.create("Fail Isolation", self.tmp_dir.name, dreamina_project_id="canvas-1")
+        jobs = self.project_service.add_scenes(
+            proj.id,
+            [PromptImportItem("Scene 1 fail"), PromptImportItem("Scene 2 ok")],
+        )
+
+        self.adapter.submit_video_job.side_effect = [
+            CliInvalidInputError("Bad parameter"),
+            SubmissionResult(project_id="canvas-1", submit_id="sub-ok-2", node_id="node-2", state="pending", resource_ids=()),
+        ]
+        self.adapter.query_operation.return_value = OperationStatus(
+            operation_ref="sub-ok-2",
+            state="succeeded",
+            resources=(OperationResource(resource_id="res-ok-2", state="succeeded"),),
+        )
+        worker = JobWorker(
+            adapter=self.adapter,
+            project_repo=self.project_repo,
+            job_repo=self.job_repo,
+            state_machine=self.state_machine,
+            event_bus=self.event_bus,
+        )
+        scheduler = JobScheduler(
+            job_repo=self.job_repo,
+            worker=worker,
+            event_bus=self.event_bus,
+            concurrency=1,
+            polling_interval_seconds=1.0,
+            tick_interval_seconds=0.05,
+        )
+        scheduler.start(proj.id)
+        try:
+            _wait_until(lambda: not scheduler.is_running, timeout=4.0)
+
+            self.assertEqual(scheduler.last_stop_reason, "completed")
+            j1 = self.job_repo.get_by_id(jobs[0].id)
+            j2 = self.job_repo.get_by_id(jobs[1].id)
+            assert j1 is not None and j2 is not None
+            self.assertEqual(j1.status, JobStatus.FAILED)
+            self.assertIsNotNone(j1.completed_at)
+            # Scene 2 still ran normally despite Scene 1 failing!
+            self.assertEqual(j2.status, JobStatus.COMPLETED)
+            self.assertEqual(self.adapter.submit_video_job.call_count, 2)
+
+            # Deleting failed scene and adding a new PENDING scene must NOT auto-run!
+            self.job_repo.delete(j1.id)
+            new_jobs = self.project_service.add_scenes(proj.id, [PromptImportItem("Fresh scene", scene_number=3)])
+            time.sleep(0.15)
+            reloaded_new = self.job_repo.get_by_id(new_jobs[0].id)
+            assert reloaded_new is not None
+            self.assertEqual(reloaded_new.status, JobStatus.PENDING)
+            self.assertFalse(scheduler.is_running)
+        finally:
+            if scheduler.is_running:
+                scheduler.stop()
+
+    def test_stale_unavailable_canvas_is_automatically_recreated_on_upload(self) -> None:
+        ref_file = Path(self.tmp_dir.name) / "dad.png"
+        ref_file.write_bytes(b"png-bytes")
+        proj = self.project_repo.create(
+            "Stale Canvas",
+            self.tmp_dir.name,
+            dreamina_project_id="stale-canvas-1",
+        )
+        jobs = self.project_service.add_scenes(
+            proj.id,
+            [
+                PromptImportItem(
+                    "Scene 1",
+                    scene_number=1,
+                    settings=GenerationSettings(reference_images=[str(ref_file)]),
+                )
+            ],
+        )
+
+        self.adapter.create_canvas.return_value = CanvasInfo(
+            project_id="fresh-canvas-2",
+            name="Stale Canvas",
+            web_url="https://dreamina.capcut.com/canvas/fresh-canvas-2",
+        )
+
+        def fake_upload(canvas_id: str, path: str) -> UploadedResource:
+            if canvas_id == "stale-canvas-1":
+                raise CliExecutionError("The canvas is unavailable.")
+            return UploadedResource(resource_id="res-fresh-1", source_project_id=canvas_id, media_type="image")
+
+        self.adapter.upload_image.side_effect = fake_upload
+        self.adapter.submit_video_job.return_value = SubmissionResult(
+            project_id="fresh-canvas-2",
+            submit_id="sub-fresh-1",
+            node_id="node-fresh-1",
+            state="pending",
+            resource_ids=(),
+        )
+
+        worker = JobWorker(
+            adapter=self.adapter,
+            project_repo=self.project_repo,
+            job_repo=self.job_repo,
+            state_machine=self.state_machine,
+            event_bus=self.event_bus,
+        )
+        res = worker.submit_job(jobs[0].id)
+        self.assertEqual(res.status, JobStatus.PROCESSING)
+        self.assertEqual(res.task_id, "sub-fresh-1")
+        reloaded_proj = self.project_repo.get_by_id(proj.id)
+        assert reloaded_proj is not None
+        self.assertEqual(reloaded_proj.dreamina_project_id, "fresh-canvas-2")
+        self.adapter.create_canvas.assert_called_once_with("Stale Canvas")
+
+    def test_pre_submit_upload_failure_transitions_pending_to_failed_without_loop(self) -> None:
+        proj = self.project_repo.create("PreSubmit Fail", self.tmp_dir.name, dreamina_project_id="canvas-1")
+        bad_ref = str(Path(self.tmp_dir.name) / "missing_ref.png")
+        jobs = self.project_service.add_scenes(
+            proj.id,
+            [
+                PromptImportItem(
+                    "Scene 1 bad ref",
+                    scene_number=1,
+                    settings=GenerationSettings(reference_images=[bad_ref]),
+                ),
+                PromptImportItem("Scene 2 ok", scene_number=2),
+            ],
+        )
+
+        self.adapter.upload_image.side_effect = CliInvalidInputError("File not found")
+        self.adapter.submit_video_job.return_value = SubmissionResult(
+            project_id="canvas-1",
+            submit_id="sub-ok-2",
+            node_id="node-2",
+            state="pending",
+            resource_ids=(),
+        )
+        self.adapter.query_operation.return_value = OperationStatus(
+            operation_ref="sub-ok-2",
+            state="succeeded",
+            resources=(OperationResource(resource_id="res-ok-2", state="succeeded"),),
+        )
+        worker = JobWorker(
+            adapter=self.adapter,
+            project_repo=self.project_repo,
+            job_repo=self.job_repo,
+            state_machine=self.state_machine,
+            event_bus=self.event_bus,
+        )
+        scheduler = JobScheduler(
+            job_repo=self.job_repo,
+            worker=worker,
+            event_bus=self.event_bus,
+            concurrency=1,
+            polling_interval_seconds=1.0,
+            tick_interval_seconds=0.05,
+        )
+        scheduler.start(proj.id)
+        try:
+            _wait_until(lambda: not scheduler.is_running, timeout=4.0)
+            j1 = self.job_repo.get_by_id(jobs[0].id)
+            j2 = self.job_repo.get_by_id(jobs[1].id)
+            assert j1 is not None and j2 is not None
+            self.assertEqual(j1.status, JobStatus.FAILED)
+            self.assertIsNotNone(j1.completed_at)
+            self.assertIn("Reference upload failed", j1.error_message or "")
+            self.assertEqual(self.adapter.upload_image.call_count, 1)
+            self.assertEqual(j2.status, JobStatus.COMPLETED)
+        finally:
+            if scheduler.is_running:
+                scheduler.stop()
+
 
 if __name__ == "__main__":
     unittest.main()

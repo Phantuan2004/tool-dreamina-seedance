@@ -19,6 +19,7 @@ from dreamina_controller.adapters.dreamina import (
     AuthLoginResult,
     AuthStatus,
     CanvasInfo,
+    CliInvalidInputError,
     CliVersionInfo,
     ConnectionStatus,
     DownloadResult,
@@ -1043,6 +1044,112 @@ class TestMilestone5UIAndIntegration(unittest.TestCase):
             window.close()
             window.deleteLater()
             self.app.processEvents()
+
+    def test_failed_scene_stops_alone_other_scenes_continue_and_readd_stays_pending(self) -> None:
+        self.adapter.submit_video_job.side_effect = [
+            CliInvalidInputError("Invalid prompt parameter"),
+            SubmissionResult(project_id="canvas-m5-uuid", submit_id="sub-scene-2", node_id="node-2", state="pending", resource_ids=()),
+        ]
+        self.adapter.query_operation.return_value = OperationStatus(
+            operation_ref="sub-scene-2",
+            state="succeeded",
+            resources=(OperationResource(resource_id="res-scene-2", state="succeeded"),),
+        )
+
+        def fake_download(*, project_id, resource_id, output_path):
+            payload = b"\x00\x00\x00\x18ftypmp42ok"
+            Path(output_path).write_bytes(payload)
+            return DownloadResult(
+                resource_id=resource_id,
+                path=str(output_path),
+                size=len(payload),
+                sha256=compute_sha256(output_path),
+            )
+
+        self.adapter.download_resource.side_effect = fake_download
+
+        ctx = build_application_context(self.config, adapter=self.adapter)
+        proj = ctx["project_service"].create_project(
+            "Failed Batch UI",
+            self.root / "outputs" / "fail_ui",
+            media_type="video",
+        )
+        ctx["project_service"].add_scenes(
+            proj.id,
+            [PromptImportItem("Bad scene 1"), PromptImportItem("Good scene 2")],
+            default_model="seedance_2.0_fast",
+        )
+
+        with patch("dreamina_controller.utils.media_probe.find_ffprobe_executable", return_value=None):
+            window = MainWindow(
+                config=ctx["config"],
+                db=ctx["db"],
+                event_bus=ctx["event_bus"],
+                adapter=ctx["adapter"],
+                project_service=ctx["project_service"],
+                generation_service=ctx["generation_service"],
+                download_service=ctx["download_service"],
+                recovery_service=ctx["recovery_service"],
+                scheduler=ctx["scheduler"],
+                job_repo=ctx["job_repo"],
+                asset_repo=ctx["asset_repo"],
+                settings_repo=ctx["settings_repo"],
+                auto_bootstrap=True,
+            )
+            try:
+                _pump_events_until(
+                    self.app,
+                    lambda: "Loaded" in window.video_studio_page.cap_status_lbl.text()
+                    and not window._workers
+                    and not window.dashboard_page._workers
+                    and not window.video_studio_page._workers
+                    and not window.image_studio_page._workers,
+                )
+
+                window.video_studio_page.reload_projects(select_project_id=proj.id)
+                window.switch_page(1)
+                window.video_studio_page._start_generation()
+                _pump_events_until(
+                    self.app,
+                    lambda: not ctx["scheduler"].is_running
+                    and ctx["project_service"].get_project_stats(proj.id).failed == 1
+                    and ctx["project_service"].get_project_stats(proj.id).verified == 1,
+                    timeout=5.0,
+                )
+
+                self.assertFalse(ctx["scheduler"].is_running)
+                self.assertEqual(ctx["scheduler"].last_stop_reason, "completed")
+                self.assertNotIn("Failed", window.monitor_page.queue_state_lbl.text())
+                self.assertFalse(window.monitor_page.stop_btn.isEnabled())
+                self.assertTrue(window.monitor_page.start_btn.isEnabled())
+
+                # Scene 1 is FAILED with frozen completed_at; Scene 2 ran normally to VERIFIED
+                jobs = ctx["project_service"].list_scenes(proj.id)
+                self.assertEqual([j.status for j in jobs], [JobStatus.FAILED, JobStatus.VERIFIED])
+                self.assertIsNotNone(jobs[0].completed_at)
+
+                # Delete failed scene in Video Studio and add a new scene -> MUST stay PENDING!
+                window.switch_page(1)
+                window.video_studio_page.scene_table.selectRow(0)
+                window.video_studio_page._delete_selected_scene()
+                ctx["project_service"].add_scenes(
+                    proj.id,
+                    [PromptImportItem("New replacement scene", scene_number=3)],
+                    default_model="seedance_2.0_fast",
+                )
+                window.video_studio_page.refresh_scenes_only()
+                window.monitor_page.refresh_table()
+                self.app.processEvents()
+                time.sleep(0.15)
+                self.app.processEvents()
+                self.assertFalse(ctx["scheduler"].is_running)
+                self.assertNotIn("Failed", window.monitor_page.queue_state_lbl.text())
+                remaining = ctx["project_service"].list_scenes(proj.id)
+                self.assertEqual([j.status for j in remaining], [JobStatus.VERIFIED, JobStatus.PENDING])
+            finally:
+                window.close()
+                window.deleteLater()
+                self.app.processEvents()
 
 
 if __name__ == "__main__":
