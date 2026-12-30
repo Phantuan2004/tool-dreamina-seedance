@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+import json
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Iterator
 
 from PyQt6.QtCore import Qt, QThread, QUrl
 from PyQt6.QtGui import QColor, QDesktopServices
@@ -46,7 +48,7 @@ from dreamina_controller.models import (
     Project,
     compose_reference_images,
 )
-from dreamina_controller.repositories import AssetRepository
+from dreamina_controller.repositories import AssetRepository, SettingsRepository
 from dreamina_controller.services import (
     GenerationService,
     ProjectService,
@@ -203,6 +205,7 @@ class ProjectEditorWidget(QWidget):
         project_service: ProjectService,
         generation_service: GenerationService,
         asset_repo: AssetRepository,
+        settings_repo: SettingsRepository | None = None,
         media_type: str = "video",
         on_generation_started: Callable[[int], None] | None = None,
         on_projects_changed: Callable[[], None] | None = None,
@@ -214,6 +217,7 @@ class ProjectEditorWidget(QWidget):
         self._project_service = project_service
         self._generation_service = generation_service
         self._asset_repo = asset_repo
+        self._settings_repo = settings_repo
         self._media_type = media_type if media_type in ("video", "image") else "video"
         self._on_generation_started = on_generation_started
         self._on_projects_changed = on_projects_changed
@@ -227,10 +231,25 @@ class ProjectEditorWidget(QWidget):
         self._scenes: list[GenerationJob] = []
         self._selected_job_id: int | None = None
         self._populating_controls = False
+        self._sync_suppress_depth = 0
+        self._loaded_config_project_id: int | None = None
+        self._has_quality = False
+        self._has_background = False
 
         self._build_ui()
         self.retranslate_ui()
+        self._load_studio_preset_into_controls()
         self.reload_projects()
+
+    @contextmanager
+    def _suppress_batch_sync(self) -> Iterator[None]:
+        self._sync_suppress_depth += 1
+        self._populating_controls = True
+        try:
+            yield
+        finally:
+            self._sync_suppress_depth = max(0, self._sync_suppress_depth - 1)
+            self._populating_controls = self._sync_suppress_depth > 0
 
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
@@ -364,7 +383,9 @@ class ProjectEditorWidget(QWidget):
         self.mode_combo = QComboBox()
         self.mode_combo.currentIndexChanged.connect(self._on_mode_changed)
         self.ratio_combo = QComboBox()
+        self.ratio_combo.currentIndexChanged.connect(self._on_batch_setting_changed)
         self.resolution_combo = QComboBox()
+        self.resolution_combo.currentIndexChanged.connect(self._on_batch_setting_changed)
 
         self.model_row_lbl = QLabel()
         self.mode_row_lbl = QLabel()
@@ -372,23 +393,28 @@ class ProjectEditorWidget(QWidget):
         self.resolution_row_lbl = QLabel()
         self.quality_label = QLabel()
         self.quality_combo = QComboBox()
+        self.quality_combo.currentIndexChanged.connect(self._on_batch_setting_changed)
         self.background_label = QLabel()
         self.background_combo = QComboBox()
+        self.background_combo.currentIndexChanged.connect(self._on_batch_setting_changed)
 
         self.duration_label = QLabel()
         self.duration_spin = QSpinBox()
         self.duration_spin.setRange(4, 30)
         self.duration_spin.setValue(5)
+        self.duration_spin.valueChanged.connect(self._on_batch_setting_changed)
 
         self.count_label = QLabel()
         self.count_spin = QSpinBox()
         self.count_spin.setRange(1, 8)
         self.count_spin.setValue(1)
+        self.count_spin.valueChanged.connect(self._on_batch_setting_changed)
 
         self.credit_ceiling_lbl = QLabel()
         self.credit_ceiling_spin = QSpinBox()
         self.credit_ceiling_spin.setRange(0, 100000)
         self.credit_ceiling_spin.setValue(0)
+        self.credit_ceiling_spin.valueChanged.connect(self._on_batch_setting_changed)
 
         form.addRow(self.model_row_lbl, self.model_combo)
         form.addRow(self.mode_row_lbl, self.mode_combo)
@@ -400,6 +426,10 @@ class ProjectEditorWidget(QWidget):
         form.addRow(self.count_label, self.count_spin)
         form.addRow(self.credit_ceiling_lbl, self.credit_ceiling_spin)
         body_layout.addWidget(self.cfg_group)
+
+        self.auto_sync_chk = QCheckBox()
+        self.auto_sync_chk.setChecked(True)
+        body_layout.addWidget(self.auto_sync_chk)
 
         is_video = self._media_type == "video"
         self.duration_label.setVisible(is_video)
@@ -434,7 +464,7 @@ class ProjectEditorWidget(QWidget):
         self.add_shared_ref_btn = QPushButton()
         self.add_shared_ref_btn.clicked.connect(self._add_shared_reference_image)
         self.clear_shared_ref_btn = QPushButton()
-        self.clear_shared_ref_btn.clicked.connect(self.shared_ref_list.clear)
+        self.clear_shared_ref_btn.clicked.connect(self._clear_shared_reference_images)
         shared_btns.addWidget(self.add_shared_ref_btn)
         shared_btns.addWidget(self.clear_shared_ref_btn)
         ref_layout.addLayout(shared_btns)
@@ -460,6 +490,7 @@ class ProjectEditorWidget(QWidget):
         ref_layout.addWidget(self.auto_match_btn)
 
         self.scene_ref_first_chk = QCheckBox()
+        self.scene_ref_first_chk.toggled.connect(self._on_batch_setting_changed)
         ref_layout.addWidget(self.scene_ref_first_chk)
         body_layout.addWidget(self.ref_group)
         body_layout.addStretch()
@@ -536,6 +567,8 @@ class ProjectEditorWidget(QWidget):
         self.count_label.setText(tr("studio.count_label"))
         self.credit_ceiling_lbl.setText(tr("studio.credit_ceiling_label"))
         self.credit_ceiling_spin.setSpecialValueText(tr("studio.credit_auto"))
+        self.auto_sync_chk.setText(tr("studio.apply_all_pending_chk"))
+        self.auto_sync_chk.setToolTip(tr("studio.apply_all_pending_tip"))
 
         self._render_cap_status()
 
@@ -558,10 +591,12 @@ class ProjectEditorWidget(QWidget):
             self.editor_title_lbl.setText(
                 tr("studio.editor_scene_title", scene=selected_job.scene_number, status=selected_job.status.value)
             )
-            self._populate_mode_constraints(selected_job.model, selected_job.settings.mode, selected_job.settings)
+            with self._suppress_batch_sync():
+                cur_model, cur_settings = self._batch_template_settings()
+                self._populate_mode_constraints(cur_model, cur_settings.mode, cur_settings)
         else:
             self.editor_title_lbl.setText(tr("studio.editor_title"))
-            if not self._populating_controls:
+            with self._suppress_batch_sync():
                 self._on_mode_changed()
 
     def _render_cap_status(self) -> None:
@@ -651,6 +686,7 @@ class ProjectEditorWidget(QWidget):
             self._load_project(projects[selected_idx].id)
         else:
             self._current_project = None
+            self._loaded_config_project_id = None
             self._scenes = []
             self.output_dir_edit.clear()
             self.scene_table.setRowCount(0)
@@ -673,42 +709,22 @@ class ProjectEditorWidget(QWidget):
         self.output_dir_edit.setText(proj.output_dir)
         self._scenes = self._project_service.list_scenes(proj.id)
         prev_job_id = self._selected_job_id if preserve_selection else None
+        switched_project = self._loaded_config_project_id != proj.id
+        self._loaded_config_project_id = proj.id
 
         self.scene_table.blockSignals(True)
         self.scene_table.setRowCount(len(self._scenes))
         row_to_select = 0 if self._scenes else -1
         for row, job in enumerate(self._scenes):
-            s = job.settings
             asset = self._asset_repo.get_by_job_id(job.id)
             out_name = Path(asset.file_path).name if asset and asset.verified else "-"
-            if self._media_type == "image":
-                extras = [s.mode, s.ratio, s.resolution]
-                if s.quality:
-                    extras.append(s.quality)
-                if s.background:
-                    extras.append(s.background)
-                if s.count > 1:
-                    extras.append(f"x{s.count}")
-                cfg_summary = " | ".join(extras)
-            else:
-                cfg_summary = f"{s.mode} | {s.ratio} | {s.resolution} | {s.duration}s"
-
-            effective_refs = s.effective_reference_images()
-            if effective_refs:
-                if s.shared_reference_images or s.scene_reference_images:
-                    cfg_summary = (
-                        f"{cfg_summary} | refs:{len(s.shared_reference_images)}+"
-                        f"{len(s.scene_reference_images)}"
-                    )
-                else:
-                    cfg_summary = f"{cfg_summary} | refs:{len(effective_refs)}"
+            cfg_summary, cfg_tooltip = self._format_scene_summary(job)
 
             prompt_item = QTableWidgetItem(format_prompt_preview(job.prompt))
             prompt_item.setToolTip(job.prompt)
             cfg_item = QTableWidgetItem(cfg_summary)
-            if effective_refs:
-                tip_lines = self._format_refs_tooltip(s)
-                cfg_item.setToolTip(tip_lines)
+            if cfg_tooltip:
+                cfg_item.setToolTip(cfg_tooltip)
             items = [
                 QTableWidgetItem(f"{job.scene_number:03d}"),
                 prompt_item,
@@ -726,15 +742,49 @@ class ProjectEditorWidget(QWidget):
                 row_to_select = row
         self.scene_table.blockSignals(False)
 
+        if switched_project:
+            seed_job = next((j for j in self._scenes if j.status == JobStatus.PENDING), None)
+            if seed_job is None and self._scenes:
+                seed_job = self._scenes[0]
+            if seed_job is not None:
+                self._apply_settings_to_controls(seed_job.model, seed_job.settings)
+            else:
+                self._load_studio_preset_into_controls()
+
         if row_to_select >= 0:
             self.scene_table.selectRow(row_to_select)
-            self._populate_editor_for_job(self._scenes[row_to_select])
+            self._populate_editor_for_job(self._scenes[row_to_select], load_batch_config=switched_project)
         else:
             self._selected_job_id = None
+            self.editor_title_lbl.setText(tr("studio.editor_title"))
             self.prompt_edit.clear()
-            self.shared_ref_list.clear()
             self.ref_list.clear()
-            self.scene_ref_first_chk.setChecked(False)
+
+    def _format_scene_summary(self, job: GenerationJob) -> tuple[str, str]:
+        s = job.settings
+        if self._media_type == "image":
+            extras = [s.mode, s.ratio, s.resolution]
+            if s.quality:
+                extras.append(s.quality)
+            if s.background:
+                extras.append(s.background)
+            if s.count > 1:
+                extras.append(f"x{s.count}")
+            cfg_summary = " | ".join(extras)
+        else:
+            cfg_summary = f"{s.mode} | {s.ratio} | {s.resolution} | {s.duration}s"
+
+        effective_refs = s.effective_reference_images()
+        if effective_refs:
+            if s.shared_reference_images or s.scene_reference_images:
+                cfg_summary = (
+                    f"{cfg_summary} | refs:{len(s.shared_reference_images)}+"
+                    f"{len(s.scene_reference_images)}"
+                )
+            else:
+                cfg_summary = f"{cfg_summary} | refs:{len(effective_refs)}"
+        cfg_tooltip = self._format_refs_tooltip(s) if effective_refs else ""
+        return cfg_summary, cfg_tooltip
 
     def _update_project_buttons_state(self) -> None:
         has_proj = self._current_project is not None
@@ -758,9 +808,28 @@ class ProjectEditorWidget(QWidget):
     def _on_scene_selection_changed(self) -> None:
         row = self.scene_table.currentRow()
         if 0 <= row < len(self._scenes):
-            self._populate_editor_for_job(self._scenes[row])
+            self._populate_editor_for_job(
+                self._scenes[row],
+                load_batch_config=not self.auto_sync_chk.isChecked(),
+            )
 
-    def _populate_editor_for_job(self, job: GenerationJob) -> None:
+    def _apply_settings_to_controls(self, model_id: str, settings: GenerationSettings) -> None:
+        with self._suppress_batch_sync():
+            self._select_or_insert_combo(self.model_combo, model_id)
+            self._populate_mode_combo(model_id, settings.mode)
+            self._populate_mode_constraints(model_id, settings.mode, settings)
+            self.credit_ceiling_spin.setValue(settings.credit_ceiling or 0)
+            self.shared_ref_list.clear()
+            for ref in settings.shared_reference_images:
+                self._append_ref_item(self.shared_ref_list, ref)
+            self.scene_ref_first_chk.setChecked(bool(settings.scene_ref_first))
+
+    def _populate_editor_for_job(
+        self,
+        job: GenerationJob,
+        *,
+        load_batch_config: bool = True,
+    ) -> None:
         self._selected_job_id = job.id
         self.editor_title_lbl.setText(
             tr("studio.editor_scene_title", scene=job.scene_number, status=job.status.value)
@@ -768,16 +837,10 @@ class ProjectEditorWidget(QWidget):
         self.prompt_edit.setPlainText(job.prompt)
 
         settings = job.settings
-        self._populating_controls = True
-        try:
-            self._select_or_insert_combo(self.model_combo, job.model)
-            self._populate_mode_combo(job.model, settings.mode)
-            self._populate_mode_constraints(job.model, settings.mode, settings)
-            self.credit_ceiling_spin.setValue(settings.credit_ceiling or 0)
-            self.shared_ref_list.clear()
-            for ref in settings.shared_reference_images:
-                self._append_ref_item(self.shared_ref_list, ref)
+        if load_batch_config:
+            self._apply_settings_to_controls(job.model, settings)
 
+        with self._suppress_batch_sync():
             self.ref_list.clear()
             scene_refs = (
                 settings.scene_reference_images
@@ -786,9 +849,6 @@ class ProjectEditorWidget(QWidget):
             )
             for ref in scene_refs:
                 self._append_ref_item(self.ref_list, ref)
-            self.scene_ref_first_chk.setChecked(bool(settings.scene_ref_first))
-        finally:
-            self._populating_controls = False
 
         editable = job.status in (JobStatus.PENDING, JobStatus.FAILED, JobStatus.CANCELLED)
         self.prompt_edit.setReadOnly(not editable)
@@ -796,8 +856,9 @@ class ProjectEditorWidget(QWidget):
 
     def _populate_model_combo(self) -> None:
         current_model = self.model_combo.currentData() or self.model_combo.currentText()
-        self._populating_controls = True
-        try:
+        default_mode = "t2i" if self._media_type == "image" else "t2v"
+        current_mode = str(self.mode_combo.currentData() or self.mode_combo.currentText() or default_mode)
+        with self._suppress_batch_sync():
             self.model_combo.clear()
             for model_id, spec in self._models_by_id.items():
                 self.model_combo.addItem(f"{spec.display_name} ({model_id})", model_id)
@@ -805,9 +866,10 @@ class ProjectEditorWidget(QWidget):
                 self._select_or_insert_combo(self.model_combo, str(current_model))
             elif self.model_combo.count() > 0:
                 self.model_combo.setCurrentIndex(0)
-        finally:
-            self._populating_controls = False
-        self._on_model_changed()
+            chosen_model = str(self.model_combo.currentData() or self.model_combo.currentText())
+            self._populate_mode_combo(chosen_model, current_mode)
+            chosen_mode = str(self.mode_combo.currentData() or self.mode_combo.currentText() or default_mode)
+            self._populate_mode_constraints(chosen_model, chosen_mode, None)
 
     def _on_model_changed(self) -> None:
         if self._populating_controls:
@@ -815,8 +877,11 @@ class ProjectEditorWidget(QWidget):
         model_id = str(self.model_combo.currentData() or self.model_combo.currentText())
         default_mode = "t2i" if self._media_type == "image" else "t2v"
         current_mode = str(self.mode_combo.currentData() or self.mode_combo.currentText() or default_mode)
-        self._populate_mode_combo(model_id, current_mode)
-        self._on_mode_changed()
+        with self._suppress_batch_sync():
+            self._populate_mode_combo(model_id, current_mode)
+            chosen_mode = str(self.mode_combo.currentData() or self.mode_combo.currentText() or default_mode)
+            self._populate_mode_constraints(model_id, chosen_mode, None)
+        self._on_batch_setting_changed()
 
     def _populate_mode_combo(self, model_id: str, preferred_mode: str) -> None:
         spec = self._models_by_id.get(model_id)
@@ -838,7 +903,9 @@ class ProjectEditorWidget(QWidget):
         model_id = str(self.model_combo.currentData() or self.model_combo.currentText())
         default_mode = "t2i" if self._media_type == "image" else "t2v"
         mode_name = str(self.mode_combo.currentData() or self.mode_combo.currentText() or default_mode)
-        self._populate_mode_constraints(model_id, mode_name, None)
+        with self._suppress_batch_sync():
+            self._populate_mode_constraints(model_id, mode_name, None)
+        self._on_batch_setting_changed()
 
     def _populate_mode_constraints(
         self,
@@ -860,63 +927,66 @@ class ProjectEditorWidget(QWidget):
         prev_quality = settings.quality if settings else (str(self.quality_combo.currentData() or "") or None)
         prev_bg = settings.background if settings else (str(self.background_combo.currentData() or "") or None)
 
-        self.ratio_combo.clear()
-        ratios = chosen.ratios if chosen and chosen.ratios else (("1:1", "16:9", "9:16") if self._media_type == "image" else ("16:9", "9:16", "1:1"))
-        for r in ratios:
-            self.ratio_combo.addItem(r, r)
-        self._select_or_insert_combo(self.ratio_combo, prev_ratio if prev_ratio in ratios else default_ratio)
+        with self._suppress_batch_sync():
+            self.ratio_combo.clear()
+            ratios = chosen.ratios if chosen and chosen.ratios else (("1:1", "16:9", "9:16") if self._media_type == "image" else ("16:9", "9:16", "1:1"))
+            for r in ratios:
+                self.ratio_combo.addItem(r, r)
+            self._select_or_insert_combo(self.ratio_combo, prev_ratio if prev_ratio in ratios else default_ratio)
 
-        self.resolution_combo.clear()
-        resolutions = chosen.resolutions if chosen and chosen.resolutions else (("1K", "2K") if self._media_type == "image" else ("480p", "720p"))
-        vip_res_lower = {v.lower() for v in (chosen.vip_resolutions if chosen else ())}
-        for r in resolutions:
-            label = f"{r} [VIP]" if r.lower() in vip_res_lower else r
-            self.resolution_combo.addItem(label, r)
-        self._select_or_insert_combo(
-            self.resolution_combo,
-            prev_res if any(r.lower() == prev_res.lower() for r in resolutions) else default_res,
-            case_insensitive=True,
-        )
+            self.resolution_combo.clear()
+            resolutions = chosen.resolutions if chosen and chosen.resolutions else (("1K", "2K") if self._media_type == "image" else ("480p", "720p"))
+            vip_res_lower = {v.lower() for v in (chosen.vip_resolutions if chosen else ())}
+            for r in resolutions:
+                label = f"{r} [VIP]" if r.lower() in vip_res_lower else r
+                self.resolution_combo.addItem(label, r)
+            self._select_or_insert_combo(
+                self.resolution_combo,
+                prev_res if any(r.lower() == prev_res.lower() for r in resolutions) else default_res,
+                case_insensitive=True,
+            )
 
-        # Quality (image models like GPT Image)
-        qualities = chosen.qualities if chosen else ()
-        has_quality = len(qualities) > 0
-        self.quality_label.setVisible(has_quality)
-        self.quality_combo.setVisible(has_quality)
-        self.quality_combo.clear()
-        if has_quality:
-            for q in qualities:
-                self.quality_combo.addItem(q, q)
-            target_q = prev_quality if (prev_quality and prev_quality in qualities) else (chosen.default_quality or qualities[0])
-            self._select_or_insert_combo(self.quality_combo, target_q, case_insensitive=True)
+            # Quality (image models like GPT Image)
+            qualities = chosen.qualities if chosen else ()
+            has_quality = len(qualities) > 0
+            self._has_quality = has_quality
+            self.quality_label.setVisible(has_quality)
+            self.quality_combo.setVisible(has_quality)
+            self.quality_combo.clear()
+            if has_quality:
+                for q in qualities:
+                    self.quality_combo.addItem(q, q)
+                target_q = prev_quality if (prev_quality and prev_quality in qualities) else (chosen.default_quality or qualities[0])
+                self._select_or_insert_combo(self.quality_combo, target_q, case_insensitive=True)
 
-        # Background (image models like Nano Banana 3, Seedream 5.5)
-        backgrounds = chosen.backgrounds if chosen else ()
-        has_bg = len(backgrounds) > 0
-        self.background_label.setVisible(has_bg)
-        self.background_combo.setVisible(has_bg)
-        self.background_combo.clear()
-        if has_bg:
-            for bg in backgrounds:
-                self.background_combo.addItem(bg, bg)
-            target_bg = prev_bg if (prev_bg and prev_bg in backgrounds) else (chosen.default_background or backgrounds[0])
-            self._select_or_insert_combo(self.background_combo, target_bg, case_insensitive=True)
+            # Background (image models like Nano Banana 3, Seedream 5.5)
+            backgrounds = chosen.backgrounds if chosen else ()
+            has_bg = len(backgrounds) > 0
+            self._has_background = has_bg
+            self.background_label.setVisible(has_bg)
+            self.background_combo.setVisible(has_bg)
+            self.background_combo.clear()
+            if has_bg:
+                for bg in backgrounds:
+                    self.background_combo.addItem(bg, bg)
+                target_bg = prev_bg if (prev_bg and prev_bg in backgrounds) else (chosen.default_background or backgrounds[0])
+                self._select_or_insert_combo(self.background_combo, target_bg, case_insensitive=True)
 
-        # Duration (video only)
-        if self._media_type == "video":
-            dur_range = chosen.duration_range if chosen else (4, 15, 1)
-            if dur_range:
-                min_d, max_d, step_d = dur_range
-                self.duration_spin.setRange(min_d, max_d)
-                self.duration_spin.setSingleStep(step_d)
-                self.duration_spin.setValue(max(min_d, min(max_d, prev_dur)))
+            # Duration (video only)
+            if self._media_type == "video":
+                dur_range = chosen.duration_range if chosen else (4, 15, 1)
+                if dur_range:
+                    min_d, max_d, step_d = dur_range
+                    self.duration_spin.setRange(min_d, max_d)
+                    self.duration_spin.setSingleStep(step_d)
+                    self.duration_spin.setValue(max(min_d, min(max_d, prev_dur)))
 
-        # Output count
-        min_c = chosen.min_count if chosen else 1
-        max_c = chosen.max_count if chosen else 1
-        self.count_spin.setRange(min_c, max_c)
-        self.count_spin.setEnabled(max_c > min_c)
-        self.count_spin.setValue(max(min_c, min(max_c, prev_count)))
+            # Output count
+            min_c = chosen.min_count if chosen else 1
+            max_c = chosen.max_count if chosen else 1
+            self.count_spin.setRange(min_c, max_c)
+            self.count_spin.setEnabled(max_c > min_c)
+            self.count_spin.setValue(max(min_c, min(max_c, prev_count)))
 
         max_refs = max(
             (m.references.max_total for m in mode_specs),
@@ -999,6 +1069,97 @@ class ProjectEditorWidget(QWidget):
             return None
         return max(m.references.max_total for m in mode_specs)
 
+    def _preset_storage_key(self) -> str:
+        return f"studio_defaults_{self._media_type}"
+
+    def _save_studio_preset(self, model_id: str, settings: GenerationSettings) -> None:
+        if self._settings_repo is None:
+            return
+        payload = {
+            "model": model_id,
+            "mode": settings.mode,
+            "ratio": settings.ratio,
+            "resolution": settings.resolution,
+            "duration": settings.duration,
+            "count": settings.count,
+            "quality": settings.quality,
+            "background": settings.background,
+            "shared_reference_images": list(settings.shared_reference_images),
+            "scene_ref_first": settings.scene_ref_first,
+            "credit_ceiling": settings.credit_ceiling,
+        }
+        self._settings_repo.set(self._preset_storage_key(), json.dumps(payload, ensure_ascii=False))
+
+    def _load_studio_preset_into_controls(self) -> None:
+        if self._settings_repo is None:
+            return
+        raw = self._settings_repo.get(self._preset_storage_key())
+        if not raw:
+            return
+        try:
+            data = json.loads(raw)
+            model_id = str(data.get("model") or "")
+            if not model_id:
+                return
+            settings = GenerationSettings.from_json(data)
+        except Exception:
+            return
+        self._apply_settings_to_controls(model_id, settings)
+
+    def _batch_template_settings(self) -> tuple[str, GenerationSettings]:
+        """Return studio batch configuration + shared references (never includes per-scene images)."""
+        model_id, settings = self._current_editor_settings()
+        batch_settings = GenerationSettings(
+            mode=settings.mode,
+            ratio=settings.ratio,
+            resolution=settings.resolution,
+            duration=settings.duration,
+            count=settings.count,
+            quality=settings.quality,
+            background=settings.background,
+            reference_images=list(settings.shared_reference_images),
+            shared_reference_images=list(settings.shared_reference_images),
+            scene_reference_images=[],
+            scene_ref_first=settings.scene_ref_first,
+            credit_ceiling=settings.credit_ceiling,
+        )
+        return model_id, batch_settings
+
+    def _update_scene_table_row_summaries(self) -> None:
+        if self._current_project is None:
+            return
+        self._scenes = self._project_service.list_scenes(self._current_project.id)
+        by_id = {j.id: j for j in self._scenes}
+        for row in range(self.scene_table.rowCount()):
+            item0 = self.scene_table.item(row, 0)
+            if item0 is None:
+                continue
+            job_id = item0.data(Qt.ItemDataRole.UserRole)
+            job = by_id.get(job_id)
+            if job is None:
+                continue
+            cfg_summary, cfg_tooltip = self._format_scene_summary(job)
+            model_item = self.scene_table.item(row, 2)
+            cfg_item = self.scene_table.item(row, 3)
+            if model_item is not None:
+                model_item.setText(job.model)
+            if cfg_item is not None:
+                cfg_item.setText(cfg_summary)
+                cfg_item.setToolTip(cfg_tooltip)
+
+    def _on_batch_setting_changed(self, *_args) -> None:
+        if self._populating_controls or self._sync_suppress_depth > 0:
+            return
+        model_id, batch_settings = self._batch_template_settings()
+        self._save_studio_preset(model_id, batch_settings)
+        if self._current_project is not None and self.auto_sync_chk.isChecked():
+            self._project_service.apply_settings_to_pending(
+                self._current_project.id,
+                model=model_id,
+                template_settings=batch_settings,
+            )
+            self._update_scene_table_row_summaries()
+
     def _current_editor_settings(self) -> tuple[str, GenerationSettings]:
         fallback_model = "seedream_5.5" if self._media_type == "image" else "seedance_2.0_fast"
         fallback_mode = "t2i" if self._media_type == "image" else "t2v"
@@ -1019,12 +1180,12 @@ class ProjectEditorWidget(QWidget):
         ceiling = self.credit_ceiling_spin.value()
         quality = (
             str(self.quality_combo.currentData() or self.quality_combo.currentText())
-            if self.quality_combo.isVisible() and self.quality_combo.count() > 0
+            if self._has_quality and self.quality_combo.count() > 0
             else None
         )
         background = (
             str(self.background_combo.currentData() or self.background_combo.currentText())
-            if self.background_combo.isVisible() and self.background_combo.count() > 0
+            if self._has_background and self.background_combo.count() > 0
             else None
         )
         settings = GenerationSettings(
@@ -1131,13 +1292,14 @@ class ProjectEditorWidget(QWidget):
             if not items:
                 QMessageBox.information(self, tr("studio.dlg.import_title"), tr("studio.dlg.import_empty"))
                 return
-            model_id, settings = self._current_editor_settings()
+            model_id, settings = self._batch_template_settings()
             added = self._project_service.add_scenes(
                 self._current_project.id,
                 items,
                 default_model=model_id,
                 default_settings=settings,
             )
+            self._save_studio_preset(model_id, settings)
             self._load_project(self._current_project.id)
             if self._on_projects_changed:
                 self._on_projects_changed()
@@ -1155,13 +1317,14 @@ class ProjectEditorWidget(QWidget):
         )
         if not ok or not prompt.strip():
             return
-        model_id, settings = self._current_editor_settings()
+        model_id, settings = self._batch_template_settings()
         added = self._project_service.add_scenes(
             self._current_project.id,
             [PromptImportItem(prompt=prompt.strip())],
             default_model=model_id,
             default_settings=settings,
         )
+        self._save_studio_preset(model_id, settings)
         self._load_project(self._current_project.id)
         if added:
             self._selected_job_id = added[-1].id
@@ -1192,10 +1355,20 @@ class ProjectEditorWidget(QWidget):
             tr("studio.dlg.image_filter"),
         )
         existing = set(self._list_ref_paths(self.shared_ref_list))
+        added_any = False
         for p in paths:
             if p not in existing:
                 self._append_ref_item(self.shared_ref_list, p)
                 existing.add(p)
+                added_any = True
+        if added_any:
+            self._on_batch_setting_changed()
+
+    def _clear_shared_reference_images(self) -> None:
+        if self.shared_ref_list.count() == 0:
+            return
+        self.shared_ref_list.clear()
+        self._on_batch_setting_changed()
 
     def _add_reference_image(self) -> None:
         paths, _ = QFileDialog.getOpenFileNames(
@@ -1305,6 +1478,14 @@ class ProjectEditorWidget(QWidget):
                 model=model_id,
                 settings=settings,
             )
+            model_tpl, batch_tpl = self._batch_template_settings()
+            self._save_studio_preset(model_tpl, batch_tpl)
+            if self.auto_sync_chk.isChecked():
+                self._project_service.apply_settings_to_pending(
+                    self._current_project.id,
+                    model=model_tpl,
+                    template_settings=batch_tpl,
+                )
             self._load_project(self._current_project.id, preserve_selection=True)
             return True
         except Exception as exc:
@@ -1314,7 +1495,8 @@ class ProjectEditorWidget(QWidget):
     def _apply_settings_to_pending(self) -> None:
         if not self._current_project:
             return
-        model_id, settings = self._current_editor_settings()
+        model_id, settings = self._batch_template_settings()
+        self._save_studio_preset(model_id, settings)
         updated_count = self._project_service.apply_settings_to_pending(
             self._current_project.id,
             model=model_id,
@@ -1352,6 +1534,13 @@ class ProjectEditorWidget(QWidget):
             return
         if self._selected_job_id is not None and not self.prompt_edit.isReadOnly():
             self._save_selected_scene()
+        elif self.auto_sync_chk.isChecked():
+            model_tpl, batch_tpl = self._batch_template_settings()
+            self._project_service.apply_settings_to_pending(
+                self._current_project.id,
+                model=model_tpl,
+                template_settings=batch_tpl,
+            )
 
         pending = self._project_service.list_scenes(self._current_project.id, status=JobStatus.PENDING)
         if not pending:

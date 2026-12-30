@@ -174,7 +174,12 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "studio.refs_unsupported": "Mode '{mode}' does not support reference images. Switch to {alt}.",
         "studio.refs_supported": "Mode '{mode}' accepts up to {max_refs} total image(s) (Shared + Scene).",
         "studio.save_scene": "Save Scene",
-        "studio.apply_pending": "Apply Settings to Pending",
+        "studio.apply_pending": "Apply to All Pending",
+        "studio.apply_all_pending_chk": "Auto-apply config to all PENDING scenes",
+        "studio.apply_all_pending_tip": (
+            "Configure once for all PENDING scenes in this project. "
+            "Video Studio and Image Studio settings are saved independently."
+        ),
         "studio.start_batch": "Start Batch Generation",
         "studio.ref_tag.shared": "Shared",
         "studio.ref_tag.scene": "Scene",
@@ -486,7 +491,12 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "studio.refs_unsupported": "Chế độ '{mode}' không hỗ trợ ảnh tham chiếu. Hãy chuyển sang {alt}.",
         "studio.refs_supported": "Chế độ '{mode}' hỗ trợ tối đa {max_refs} ảnh (Ảnh chung + Ảnh cảnh).",
         "studio.save_scene": "Lưu cảnh này",
-        "studio.apply_pending": "Áp dụng cho cảnh PENDING",
+        "studio.apply_pending": "Áp dụng cho tất cả PENDING",
+        "studio.apply_all_pending_chk": "Tự động áp dụng cấu hình cho tất cả cảnh PENDING",
+        "studio.apply_all_pending_tip": (
+            "Cấu hình 1 lần để dùng cho mọi phân cảnh đang chờ (PENDING) trong dự án này. "
+            "Cấu hình bên Tạo Video và Tạo Ảnh được lưu hoàn toàn độc lập với nhau."
+        ),
         "studio.start_batch": "Bắt đầu tạo hàng loạt",
         "studio.ref_tag.shared": "Chung",
         "studio.ref_tag.scene": "Cảnh",

@@ -796,6 +796,136 @@ class TestMilestone5UIAndIntegration(unittest.TestCase):
             window2.deleteLater()
             self.app.processEvents()
 
+    def test_configure_once_applies_to_all_pending_and_studios_stay_independent(self) -> None:
+        shared_char = self.root / "shared_hero.png"
+        sc1_img = self.root / "scene_001.png"
+        sc2_img = self.root / "scene_002.png"
+        for p in (shared_char, sc1_img, sc2_img):
+            p.write_bytes(b"png")
+
+        ctx = build_application_context(self.config, adapter=self.adapter)
+        vid_proj = ctx["project_service"].create_project(
+            "Batch Video",
+            self.root / "outputs" / "vid_batch",
+            media_type="video",
+        )
+        ctx["project_service"].add_scenes(
+            vid_proj.id,
+            [
+                PromptImportItem("Scene 1", scene_number=1, reference_images=(str(sc1_img),)),
+                PromptImportItem("Scene 2", scene_number=2, reference_images=(str(sc2_img),)),
+                PromptImportItem("Scene 3", scene_number=3),
+            ],
+            default_model="seedance_2.0_fast",
+        )
+
+        img_proj = ctx["project_service"].create_project(
+            "Batch Image",
+            self.root / "outputs" / "img_batch",
+            media_type="image",
+        )
+        ctx["project_service"].add_scenes(
+            img_proj.id,
+            [
+                PromptImportItem("Image 1", scene_number=1),
+                PromptImportItem("Image 2", scene_number=2),
+            ],
+            default_model="dreamina_gpt_image_2_6_flare",
+        )
+
+        window = MainWindow(
+            config=ctx["config"],
+            db=ctx["db"],
+            event_bus=ctx["event_bus"],
+            adapter=ctx["adapter"],
+            project_service=ctx["project_service"],
+            generation_service=ctx["generation_service"],
+            download_service=ctx["download_service"],
+            recovery_service=ctx["recovery_service"],
+            scheduler=ctx["scheduler"],
+            job_repo=ctx["job_repo"],
+            asset_repo=ctx["asset_repo"],
+            settings_repo=ctx["settings_repo"],
+            auto_bootstrap=True,
+        )
+        try:
+            _pump_events_until(
+                self.app,
+                lambda: "MAESTRO" in window.video_studio_page.tier_badge_lbl.text()
+                and "Loaded" in window.video_studio_page.cap_status_lbl.text()
+                and "Loaded" in window.image_studio_page.cap_status_lbl.text()
+                and not window._workers
+                and not window.dashboard_page._workers
+                and not window.video_studio_page._workers
+                and not window.image_studio_page._workers,
+            )
+
+            # Configure ONCE in Video Studio -> must auto-apply to ALL 3 PENDING scenes
+            window.switch_page(1)
+            vid_ed = window.video_studio_page
+            self.assertTrue(vid_ed.auto_sync_chk.isChecked())
+            m2v_idx = vid_ed.mode_combo.findData("m2v")
+            self.assertGreaterEqual(m2v_idx, 0)
+            vid_ed.mode_combo.setCurrentIndex(m2v_idx)
+            res_480_idx = vid_ed.resolution_combo.findData("480p")
+            self.assertGreaterEqual(res_480_idx, 0)
+            vid_ed.resolution_combo.setCurrentIndex(res_480_idx)
+            vid_ed.duration_spin.setValue(12)
+            vid_ed._append_ref_item(vid_ed.shared_ref_list, str(shared_char))
+            vid_ed._on_batch_setting_changed()
+
+            vid_scenes = ctx["project_service"].list_scenes(vid_proj.id)
+            self.assertEqual(len(vid_scenes), 3)
+            for sc in vid_scenes:
+                self.assertEqual(sc.settings.mode, "m2v")
+                self.assertEqual(sc.settings.resolution, "480p")
+                self.assertEqual(sc.settings.duration, 12)
+                self.assertEqual(sc.settings.shared_reference_images, [str(shared_char)])
+            # Per-scene images must stay intact on each scene!
+            self.assertEqual(vid_scenes[0].settings.scene_reference_images, [str(sc1_img)])
+            self.assertEqual(vid_scenes[1].settings.scene_reference_images, [str(sc2_img)])
+            self.assertEqual(vid_scenes[2].settings.scene_reference_images, [])
+
+            # Clicking between scenes preserves shared config & updates per-scene prompt/refs
+            vid_ed.scene_table.selectRow(1)
+            self.app.processEvents()
+            self.assertEqual(vid_ed.duration_spin.value(), 12)
+            self.assertEqual(vid_ed.prompt_edit.toPlainText(), "Scene 2")
+            self.assertEqual(vid_ed._list_ref_paths(vid_ed.ref_list), [str(sc2_img)])
+            vid_ed.scene_table.selectRow(2)
+            self.app.processEvents()
+            self.assertEqual(vid_ed.duration_spin.value(), 12)
+            self.assertEqual(vid_ed.prompt_edit.toPlainText(), "Scene 3")
+            self.assertEqual(vid_ed._list_ref_paths(vid_ed.ref_list), [])
+
+            # Configure ONCE in Image Studio -> applies to ALL Image PENDING scenes without affecting Video!
+            window.switch_page(2)
+            img_ed = window.image_studio_page
+            gpt_idx = img_ed.model_combo.findData("dreamina_gpt_image_2_6_flare")
+            img_ed.model_combo.setCurrentIndex(gpt_idx)
+            res_4k_idx = img_ed.resolution_combo.findData("4K")
+            self.assertGreaterEqual(res_4k_idx, 0)
+            img_ed.resolution_combo.setCurrentIndex(res_4k_idx)
+            q_idx = img_ed.quality_combo.findData("xhigh")
+            self.assertGreaterEqual(q_idx, 0)
+            img_ed.quality_combo.setCurrentIndex(q_idx)
+
+            img_scenes = ctx["project_service"].list_scenes(img_proj.id)
+            for sc in img_scenes:
+                self.assertEqual(sc.settings.resolution, "4K")
+                self.assertEqual(sc.settings.quality, "xhigh")
+
+            # Video Studio scenes & preset remain completely untouched!
+            vid_scenes_after = ctx["project_service"].list_scenes(vid_proj.id)
+            for sc in vid_scenes_after:
+                self.assertEqual(sc.model, "seedance_2.0_fast")
+                self.assertEqual(sc.settings.duration, 12)
+                self.assertEqual(sc.settings.resolution, "480p")
+        finally:
+            window.close()
+            window.deleteLater()
+            self.app.processEvents()
+
 
 if __name__ == "__main__":
     unittest.main()
