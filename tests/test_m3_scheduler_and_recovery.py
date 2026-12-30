@@ -38,7 +38,9 @@ from dreamina_controller.services import (
     ProjectService,
     PromptImportItem,
     RecoveryService,
+    count_prompt_shots,
     extract_image_prompt,
+    infer_video_duration_from_prompt,
 )
 from dreamina_controller.utils import (
     extract_scene_number_from_filename,
@@ -590,6 +592,52 @@ class TestMilestone3SchedulerAndRecovery(unittest.TestCase):
 
         # Ordinary non-structured prompt stays untouched
         self.assertEqual(extract_image_prompt("A cute monkey walking"), "A cute monkey walking")
+
+    def test_smart_video_duration_from_shot_count_1_to_5(self) -> None:
+        tmp = Path(self.tmp_dir.name)
+        self.assertIsNone(infer_video_duration_from_prompt("Opening frame: Medium shot, no numbered shots."))
+        self.assertEqual(count_prompt_shots("Shot 1 (0–5s): One."), 1)
+        self.assertEqual(infer_video_duration_from_prompt("Shot 1 (0–5s): One."), 5)
+        self.assertEqual(
+            infer_video_duration_from_prompt("Shot 1 (0–3s): A.\nShot 2 (3–7s): B."),
+            7,
+        )
+        self.assertEqual(
+            infer_video_duration_from_prompt("Shot 1: A\nShot 2: B\nShot 3: C"),
+            9,
+        )
+        self.assertEqual(
+            infer_video_duration_from_prompt("Shot 1: A\nShot 2: B\nShot 3: C\nShot 4: D"),
+            11,
+        )
+        self.assertEqual(
+            infer_video_duration_from_prompt("Shot 1: A\nShot 2: B\nShot 3: C\nShot 4: D\nShot 5: E"),
+            13,
+        )
+
+        # Video project auto-computes per-scene durations 5,7,9,11,13 and keeps them when syncing other settings
+        vid_proj = self.project_service.create_project("Shot Dur Video", tmp / "shot_vid", media_type="video")
+        items = [
+            PromptImportItem(
+                "\n".join(f"Shot {k} (0–{k*2}s): Action {k}." for k in range(1, n + 1)),
+                scene_number=n,
+            )
+            for n in range(1, 6)
+        ]
+        jobs = self.project_service.add_scenes(vid_proj.id, items)
+        self.assertEqual([j.settings.duration for j in jobs], [5, 7, 9, 11, 13])
+
+        # Apply shared batch settings with preserve_per_scene_duration=True -> durations stay 5,7,9,11,13!
+        self.project_service.apply_settings_to_pending(
+            vid_proj.id,
+            model="seedance_2.0",
+            template_settings=GenerationSettings(mode="m2v", ratio="9:16", resolution="1080p", duration=5),
+            preserve_per_scene_duration=True,
+            auto_duration_from_prompt=True,
+        )
+        updated = self.project_service.list_scenes(vid_proj.id)
+        self.assertEqual([j.settings.duration for j in updated], [5, 7, 9, 11, 13])
+        self.assertTrue(all(j.settings.resolution == "1080p" and j.settings.mode == "m2v" for j in updated))
 
 
 if __name__ == "__main__":

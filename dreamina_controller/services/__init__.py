@@ -6,7 +6,9 @@ from dreamina_controller.services.project_service import (
     ProjectService,
     PromptImportItem,
     ReferenceAssignmentResult,
+    count_prompt_shots,
     extract_image_prompt,
+    infer_video_duration_from_prompt,
 )
 from dreamina_controller.services.recovery_service import RecoveryReport, RecoveryService
 
@@ -18,5 +20,7 @@ __all__ = [
     "RecoveryReport",
     "RecoveryService",
     "ReferenceAssignmentResult",
+    "count_prompt_shots",
     "extract_image_prompt",
+    "infer_video_duration_from_prompt",
 ]

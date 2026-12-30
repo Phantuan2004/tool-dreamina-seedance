@@ -25,7 +25,32 @@ _HAS_STRUCTURED_IMG_MARKER_RE = re.compile(
     r"(?:^|\n)\s*(?:scene\s+\d+\s*(?:[:.\-·•|—–]+\s*))?(?:style\s*&\s*setting|characters\s*&\s*props|opening\s*frame)\s*:",
     re.IGNORECASE,
 )
+_SHOT_MARKER_RE = re.compile(
+    r"(?:^|\n|\s)shot\s+(\d+)(?:\s*\([^)]*\))?\s*:",
+    re.IGNORECASE,
+)
 DEFAULT_IMAGE_NEGATIVE_PROMPT = "Negative prompt: No text, no subtitles, no split-screen."
+
+
+def count_prompt_shots(raw_prompt: str) -> int:
+    """Count distinct numbered Shot markers (e.g. 'Shot 1 (0-4s):') in a scene prompt."""
+    text = str(raw_prompt or "")
+    if not text.strip():
+        return 0
+    shot_nums = {
+        int(m.group(1))
+        for m in _SHOT_MARKER_RE.finditer(text)
+        if int(m.group(1)) > 0
+    }
+    return len(shot_nums)
+
+
+def infer_video_duration_from_prompt(raw_prompt: str) -> int | None:
+    """Return smart duration in seconds from shot count (1->5s, +2s per extra shot), or None."""
+    shot_count = count_prompt_shots(raw_prompt)
+    if shot_count <= 0:
+        return None
+    return 5 + (shot_count - 1) * 2
 
 
 def extract_image_prompt(raw_prompt: str) -> str:

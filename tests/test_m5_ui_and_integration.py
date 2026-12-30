@@ -861,9 +861,12 @@ class TestMilestone5UIAndIntegration(unittest.TestCase):
             )
 
             # Configure ONCE in Video Studio -> must auto-apply to ALL 3 PENDING scenes
+            # First test with auto_duration_chk unchecked (manual shared duration = 12s)
             window.switch_page(1)
             vid_ed = window.video_studio_page
             self.assertTrue(vid_ed.auto_sync_chk.isChecked())
+            self.assertTrue(vid_ed.auto_duration_chk.isChecked())
+            vid_ed.auto_duration_chk.setChecked(False)
             m2v_idx = vid_ed.mode_combo.findData("m2v")
             self.assertGreaterEqual(m2v_idx, 0)
             vid_ed.mode_combo.setCurrentIndex(m2v_idx)
@@ -993,6 +996,49 @@ class TestMilestone5UIAndIntegration(unittest.TestCase):
             self.assertNotIn("Audio:", filtered_text)
             self.assertIn("Opening frame:", filtered_text)
             self.assertIn("Negative prompt: No text, no subtitles, no split-screen.", filtered_text)
+
+            # Test Video Studio smart per-scene duration from shot counts (1->5s, 2->7s, 5->13s)
+            vid_proj = ctx["project_service"].create_project(
+                "Smart Shot Duration UI",
+                self.root / "outputs" / "smart_dur",
+                media_type="video",
+            )
+            ctx["project_service"].add_scenes(
+                vid_proj.id,
+                [
+                    PromptImportItem("Style & Setting: Room.\nShot 1 (0–5s): Walk.", scene_number=1),
+                    PromptImportItem("Style & Setting: Room.\nShot 1: A.\nShot 2: B.", scene_number=2),
+                    PromptImportItem(
+                        "Style & Setting: Room.\n" + "\n".join(f"Shot {i}: Step {i}." for i in range(1, 6)),
+                        scene_number=3,
+                    ),
+                ],
+                default_model="seedance_2.0_fast",
+            )
+            window.video_studio_page.reload_projects(select_project_id=vid_proj.id)
+            window.switch_page(1)
+            vid_ed = window.video_studio_page
+            self.assertTrue(vid_ed.auto_duration_chk.isChecked())
+
+            # Change ratio/resolution globally: durations MUST stay 5s, 7s, 13s!
+            r916 = vid_ed.ratio_combo.findData("9:16")
+            if r916 >= 0:
+                vid_ed.ratio_combo.setCurrentIndex(r916)
+            scenes_now = ctx["project_service"].list_scenes(vid_proj.id)
+            self.assertEqual([s.settings.duration for s in scenes_now], [5, 7, 13])
+
+            # Selecting Scene 2 shows 7s, selecting Scene 3 shows 13s in duration_spin
+            vid_ed.scene_table.selectRow(1)
+            self.app.processEvents()
+            self.assertEqual(vid_ed.duration_spin.value(), 7)
+            vid_ed.scene_table.selectRow(2)
+            self.app.processEvents()
+            self.assertEqual(vid_ed.duration_spin.value(), 13)
+
+            # Manually tweaking duration_spin while Scene 3 selected modifies ONLY Scene 3!
+            vid_ed.duration_spin.setValue(10)
+            scenes_after_tweak = ctx["project_service"].list_scenes(vid_proj.id)
+            self.assertEqual([s.settings.duration for s in scenes_after_tweak], [5, 7, 10])
         finally:
             window.close()
             window.deleteLater()

@@ -25,7 +25,9 @@ from dreamina_controller.utils.file_manager import (
 from dreamina_controller.utils.prompt_parser import (
     DEFAULT_IMAGE_NEGATIVE_PROMPT,
     SCENE_HEADER_RE,
+    count_prompt_shots,
     extract_image_prompt,
+    infer_video_duration_from_prompt,
 )
 
 
@@ -101,6 +103,9 @@ class ProjectService:
     def list_scenes(self, project_id: int, status: JobStatus | None = None) -> list[GenerationJob]:
         return self._job_repo.list_by_project(project_id, status=status)
 
+    def get_scene(self, job_id: int) -> GenerationJob | None:
+        return self._job_repo.get_by_id(job_id)
+
     def add_scenes(
         self,
         project_id: int,
@@ -108,6 +113,7 @@ class ProjectService:
         *,
         default_model: str = "seedance_2.0_fast",
         default_settings: GenerationSettings | None = None,
+        auto_duration_from_prompt: bool = True,
     ) -> list[GenerationJob]:
         """Append or insert scene jobs into a project atomically."""
         project = self._project_repo.get_by_id(project_id)
@@ -150,11 +156,16 @@ class ProjectService:
             else:
                 scene_refs = list(item.reference_images) if item.reference_images else list(base_settings.scene_reference_images)
                 shared_refs = list(base_settings.shared_reference_images)
+                scene_duration = base_settings.duration
+                if project.media_type == "video" and auto_duration_from_prompt:
+                    inferred = infer_video_duration_from_prompt(prompt_text)
+                    if inferred is not None:
+                        scene_duration = inferred
                 item_settings = GenerationSettings(
                     mode=base_settings.mode,
                     ratio=base_settings.ratio,
                     resolution=base_settings.resolution,
-                    duration=base_settings.duration,
+                    duration=scene_duration,
                     count=base_settings.count,
                     quality=base_settings.quality,
                     background=base_settings.background,
@@ -180,8 +191,12 @@ class ProjectService:
         *,
         model: str,
         template_settings: GenerationSettings,
+        preserve_per_scene_duration: bool = False,
+        auto_duration_from_prompt: bool = False,
     ) -> int:
         """Apply model, parameters, and shared references to PENDING scenes while keeping per-scene images."""
+        project = self._project_repo.get_by_id(project_id)
+        is_video = project is not None and project.media_type == "video"
         pending = self._job_repo.list_by_project(project_id, status=JobStatus.PENDING)
         updated_count = 0
         shared_refs = list(template_settings.shared_reference_images)
@@ -192,11 +207,26 @@ class ProjectService:
                 # Preserve legacy per-scene references when migrating onto layered settings.
                 preserved_scene_refs = list(current.reference_images)
 
+            if preserve_per_scene_duration and is_video:
+                inferred = (
+                    infer_video_duration_from_prompt(job.prompt)
+                    if auto_duration_from_prompt
+                    else None
+                )
+                if inferred is not None:
+                    scene_duration = inferred
+                elif current.duration > 0:
+                    scene_duration = current.duration
+                else:
+                    scene_duration = template_settings.duration
+            else:
+                scene_duration = template_settings.duration
+
             new_settings = GenerationSettings(
                 mode=template_settings.mode,
                 ratio=template_settings.ratio,
                 resolution=template_settings.resolution,
-                duration=template_settings.duration,
+                duration=scene_duration,
                 count=template_settings.count,
                 quality=template_settings.quality,
                 background=template_settings.background,
@@ -324,6 +354,7 @@ class ProjectService:
         prompt: str | None = None,
         model: str | None = None,
         settings: GenerationSettings | None = None,
+        auto_duration_from_prompt: bool = False,
     ) -> GenerationJob:
         """Edit a scene's prompt or settings before submission (or after failure/cancel)."""
         job = self._job_repo.get_by_id(job_id)
@@ -331,12 +362,18 @@ class ProjectService:
             raise ValueError(f"Scene job {job_id} not found.")
         if job.status not in (JobStatus.PENDING, JobStatus.FAILED, JobStatus.CANCELLED):
             raise ValueError(f"Cannot edit scene while job is in state {job.status.value}.")
+        project = self._project_repo.get_by_id(job.project_id)
         normalized_prompt: str | None = None
         if prompt is not None:
             normalized_prompt = prompt.strip()
-            project = self._project_repo.get_by_id(job.project_id)
             if project is not None and project.media_type == "image":
                 normalized_prompt = extract_image_prompt(normalized_prompt)
+            elif project is not None and project.media_type == "video" and auto_duration_from_prompt:
+                inferred = infer_video_duration_from_prompt(normalized_prompt)
+                if inferred is not None:
+                    target_settings = settings or job.settings
+                    target_settings.duration = inferred
+                    settings = target_settings
         updated = self._job_repo.update_prompt_and_settings(
             job_id,
             prompt=normalized_prompt,
@@ -457,7 +494,8 @@ class ProjectService:
                 else None
             )
             settings = ProjectService._extract_settings_from_mapping(
-                {k.strip().lower(): v for k, v in row.items() if k}
+                {k.strip().lower(): v for k, v in row.items() if k},
+                prompt=raw_prompt,
             )
             items.append(
                 PromptImportItem(
@@ -491,7 +529,7 @@ class ProjectService:
             scene_num = int(entry["scene_number"]) if entry.get("scene_number") is not None else None
             model = str(entry["model"]).strip() if entry.get("model") else None
             raw_settings = entry.get("settings") if isinstance(entry.get("settings"), dict) else entry
-            settings = ProjectService._extract_settings_from_mapping(raw_settings)
+            settings = ProjectService._extract_settings_from_mapping(raw_settings, prompt=raw_prompt)
             items.append(
                 PromptImportItem(
                     prompt=raw_prompt,
@@ -503,7 +541,11 @@ class ProjectService:
         return items
 
     @staticmethod
-    def _extract_settings_from_mapping(mapping: dict[str, Any]) -> GenerationSettings | None:
+    def _extract_settings_from_mapping(
+        mapping: dict[str, Any],
+        *,
+        prompt: str = "",
+    ) -> GenerationSettings | None:
         relevant_keys = {"mode", "ratio", "resolution", "duration", "count", "reference_images", "credit_ceiling"}
         if not any(mapping.get(k) not in (None, "") for k in relevant_keys):
             return None
@@ -514,11 +556,16 @@ class ProjectService:
             refs = [str(r).strip() for r in refs_raw if str(r).strip()]
         else:
             refs = []
+        if mapping.get("duration") not in (None, ""):
+            duration_val = int(mapping["duration"])
+        else:
+            inferred = infer_video_duration_from_prompt(prompt) if prompt else None
+            duration_val = inferred if inferred is not None else 5
         return GenerationSettings(
             mode=str(mapping.get("mode") or "t2v"),
             ratio=str(mapping.get("ratio") or "16:9"),
             resolution=str(mapping.get("resolution") or "720p"),
-            duration=int(mapping["duration"]) if mapping.get("duration") not in (None, "") else 5,
+            duration=duration_val,
             count=int(mapping["count"]) if mapping.get("count") not in (None, "") else 1,
             quality=str(mapping["quality"]) if mapping.get("quality") not in (None, "") else None,
             background=str(mapping["background"]) if mapping.get("background") not in (None, "") else None,

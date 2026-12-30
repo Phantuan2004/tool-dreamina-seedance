@@ -55,6 +55,7 @@ from dreamina_controller.services import (
     PromptImportItem,
     ReferenceAssignmentResult,
     extract_image_prompt,
+    infer_video_duration_from_prompt,
 )
 from dreamina_controller.ui.async_worker import run_in_background
 from dreamina_controller.ui.theme import format_prompt_preview, status_color
@@ -405,7 +406,7 @@ class ProjectEditorWidget(QWidget):
         self.duration_spin = QSpinBox()
         self.duration_spin.setRange(4, 30)
         self.duration_spin.setValue(5)
-        self.duration_spin.valueChanged.connect(self._on_batch_setting_changed)
+        self.duration_spin.valueChanged.connect(self._on_duration_changed)
 
         self.count_label = QLabel()
         self.count_spin = QSpinBox()
@@ -434,9 +435,15 @@ class ProjectEditorWidget(QWidget):
         self.auto_sync_chk.setChecked(True)
         body_layout.addWidget(self.auto_sync_chk)
 
+        self.auto_duration_chk = QCheckBox()
+        self.auto_duration_chk.setChecked(True)
+        self.auto_duration_chk.toggled.connect(self._on_auto_duration_toggled)
+        body_layout.addWidget(self.auto_duration_chk)
+
         is_video = self._media_type == "video"
         self.duration_label.setVisible(is_video)
         self.duration_spin.setVisible(is_video)
+        self.auto_duration_chk.setVisible(is_video)
         self.quality_label.setVisible(False)
         self.quality_combo.setVisible(False)
         self.background_label.setVisible(False)
@@ -572,6 +579,8 @@ class ProjectEditorWidget(QWidget):
         self.credit_ceiling_spin.setSpecialValueText(tr("studio.credit_auto"))
         self.auto_sync_chk.setText(tr("studio.apply_all_pending_chk"))
         self.auto_sync_chk.setToolTip(tr("studio.apply_all_pending_tip"))
+        self.auto_duration_chk.setText(tr("studio.auto_duration_chk"))
+        self.auto_duration_chk.setToolTip(tr("studio.auto_duration_tip"))
 
         self._render_cap_status()
 
@@ -866,6 +875,10 @@ class ProjectEditorWidget(QWidget):
             self._apply_settings_to_controls(job.model, settings)
 
         with self._suppress_batch_sync():
+            if self._media_type == "video" and settings.duration > 0:
+                min_d = self.duration_spin.minimum()
+                max_d = self.duration_spin.maximum()
+                self.duration_spin.setValue(max(min_d, min(max_d, settings.duration)))
             self.ref_list.clear()
             scene_refs = (
                 settings.scene_reference_images
@@ -1200,16 +1213,60 @@ class ProjectEditorWidget(QWidget):
                 cfg_item.setText(cfg_summary)
                 cfg_item.setToolTip(cfg_tooltip)
 
+    def _use_per_scene_duration(self) -> bool:
+        return self._media_type == "video" and self.auto_duration_chk.isChecked()
+
+    def _on_duration_changed(self, value: int) -> None:
+        if self._populating_controls or self._sync_suppress_depth > 0:
+            return
+        if not self._use_per_scene_duration():
+            self._on_batch_setting_changed()
+            return
+        # Update preset fallback duration, and apply manual duration change ONLY to selected scene.
+        model_id, batch_settings = self._batch_template_settings()
+        self._save_studio_preset(model_id, batch_settings)
+        if self._selected_job_id is not None and self._current_project is not None:
+            job = self._project_service.get_scene(self._selected_job_id)
+            if job is not None and job.status in (JobStatus.PENDING, JobStatus.FAILED, JobStatus.CANCELLED):
+                s = job.settings
+                s.duration = int(value)
+                self._project_service.update_scene(job.id, settings=s)
+                self._update_scene_table_row_summaries()
+
+    def _on_auto_duration_toggled(self, checked: bool) -> None:
+        if self._populating_controls or self._sync_suppress_depth > 0:
+            return
+        if checked and self._current_project is not None:
+            model_id, batch_settings = self._batch_template_settings()
+            self._project_service.apply_settings_to_pending(
+                self._current_project.id,
+                model=model_id,
+                template_settings=batch_settings,
+                preserve_per_scene_duration=True,
+                auto_duration_from_prompt=True,
+            )
+            self._update_scene_table_row_summaries()
+            if self._selected_job_id is not None:
+                selected = next((j for j in self._scenes if j.id == self._selected_job_id), None)
+                if selected is not None:
+                    with self._suppress_batch_sync():
+                        self.duration_spin.setValue(
+                            max(self.duration_spin.minimum(), min(self.duration_spin.maximum(), selected.settings.duration))
+                        )
+
     def _on_batch_setting_changed(self, *_args) -> None:
         if self._populating_controls or self._sync_suppress_depth > 0:
             return
         model_id, batch_settings = self._batch_template_settings()
         self._save_studio_preset(model_id, batch_settings)
         if self._current_project is not None and self.auto_sync_chk.isChecked():
+            per_scene_dur = self._use_per_scene_duration()
             self._project_service.apply_settings_to_pending(
                 self._current_project.id,
                 model=model_id,
                 template_settings=batch_settings,
+                preserve_per_scene_duration=per_scene_dur,
+                auto_duration_from_prompt=per_scene_dur,
             )
             self._update_scene_table_row_summaries()
 
@@ -1358,6 +1415,7 @@ class ProjectEditorWidget(QWidget):
                 items,
                 default_model=model_id,
                 default_settings=settings,
+                auto_duration_from_prompt=self._use_per_scene_duration(),
             )
             self._save_studio_preset(model_id, settings)
             self._load_project(self._current_project.id)
@@ -1386,6 +1444,7 @@ class ProjectEditorWidget(QWidget):
             [PromptImportItem(prompt=prompt.strip())],
             default_model=model_id,
             default_settings=settings,
+            auto_duration_from_prompt=self._use_per_scene_duration(),
         )
         self._save_studio_preset(model_id, settings)
         self._load_project(self._current_project.id)
@@ -1470,10 +1529,13 @@ class ProjectEditorWidget(QWidget):
             effective_mode = "m2v"
             self._select_or_insert_combo(self.mode_combo, "m2v")
             model_id, settings = self._current_editor_settings()
+            per_scene_dur = self._use_per_scene_duration()
             self._project_service.apply_settings_to_pending(
                 self._current_project.id,
                 model=model_id,
                 template_settings=settings,
+                preserve_per_scene_duration=per_scene_dur,
+                auto_duration_from_prompt=per_scene_dur,
             )
 
         max_refs = self._current_max_refs(model_id, effective_mode)
@@ -1535,11 +1597,25 @@ class ProjectEditorWidget(QWidget):
             )
             return False
         try:
+            existing_job = next((j for j in self._scenes if j.id == self._selected_job_id), None)
+            prompt_changed = existing_job is None or prompt != existing_job.prompt.strip()
+            per_scene_dur = self._use_per_scene_duration()
+            if (
+                self._media_type == "video"
+                and per_scene_dur
+                and prompt_changed
+                and infer_video_duration_from_prompt(prompt) is not None
+            ):
+                auto_dur = True
+            else:
+                auto_dur = False
+
             self._project_service.update_scene(
                 self._selected_job_id,
                 prompt=prompt,
                 model=model_id,
                 settings=settings,
+                auto_duration_from_prompt=auto_dur,
             )
             model_tpl, batch_tpl = self._batch_template_settings()
             self._save_studio_preset(model_tpl, batch_tpl)
@@ -1548,6 +1624,8 @@ class ProjectEditorWidget(QWidget):
                     self._current_project.id,
                     model=model_tpl,
                     template_settings=batch_tpl,
+                    preserve_per_scene_duration=per_scene_dur,
+                    auto_duration_from_prompt=False,
                 )
             self._load_project(self._current_project.id, preserve_selection=True)
             return True
@@ -1560,18 +1638,21 @@ class ProjectEditorWidget(QWidget):
             return
         model_id, settings = self._batch_template_settings()
         self._save_studio_preset(model_id, settings)
+        per_scene_dur = self._use_per_scene_duration()
         updated_count = self._project_service.apply_settings_to_pending(
             self._current_project.id,
             model=model_id,
             template_settings=settings,
+            preserve_per_scene_duration=per_scene_dur,
+            auto_duration_from_prompt=per_scene_dur,
         )
         max_refs = self._current_max_refs(model_id, settings.mode)
         self._load_project(self._current_project.id, preserve_selection=True)
         summary_parts = [settings.mode, settings.ratio, settings.resolution]
-        if self._media_type == "video":
+        if self._media_type == "video" and not per_scene_dur:
             summary_parts.append(f"{settings.duration}s")
         msg = tr(
-            "studio.dlg.applied_body",
+            "studio.dlg.applied_body_per_scene_dur" if per_scene_dur else "studio.dlg.applied_body",
             count=updated_count,
             model=model_id,
             summary=", ".join(summary_parts),
@@ -1599,10 +1680,13 @@ class ProjectEditorWidget(QWidget):
             self._save_selected_scene()
         elif self.auto_sync_chk.isChecked():
             model_tpl, batch_tpl = self._batch_template_settings()
+            per_scene_dur = self._use_per_scene_duration()
             self._project_service.apply_settings_to_pending(
                 self._current_project.id,
                 model=model_tpl,
                 template_settings=batch_tpl,
+                preserve_per_scene_duration=per_scene_dur,
+                auto_duration_from_prompt=per_scene_dur,
             )
 
         pending = self._project_service.list_scenes(self._current_project.id, status=JobStatus.PENDING)

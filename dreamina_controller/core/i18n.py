@@ -184,6 +184,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
             "Configure once for all PENDING scenes in this project. "
             "Video Studio and Image Studio settings are saved independently."
         ),
+        "studio.auto_duration_chk": "Per-scene smart Duration by Shot count (1→5s, +2s/shot)",
+        "studio.auto_duration_tip": (
+            "Each scene keeps its own duration automatically inferred from Shot 1..5 "
+            "(5s, 7s, 9s, 11s, 13s). Other settings still apply to all PENDING scenes."
+        ),
         "studio.start_batch": "Start Batch Generation",
         "studio.ref_tag.shared": "Shared",
         "studio.ref_tag.scene": "Scene",
@@ -223,6 +228,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
             "Updated {count} PENDING scene(s) with {model} ({summary}) "
             "and {shared_count} shared reference(s).\n"
             "Each scene's own per-scene image(s) were preserved."
+        ),
+        "studio.dlg.applied_body_per_scene_dur": (
+            "Updated {count} PENDING scene(s) with {model} ({summary}) "
+            "and {shared_count} shared reference(s).\n"
+            "Each scene's own per-scene image(s) and shot-based duration were preserved."
         ),
         "studio.dlg.applied_over_limit": (
             "\n\nWarning: {count} scene(s) exceed mode '{mode}' max {max_refs} ref(s)."
@@ -509,6 +519,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
             "Cấu hình 1 lần để dùng cho mọi phân cảnh đang chờ (PENDING) trong dự án này. "
             "Cấu hình bên Tạo Video và Tạo Ảnh được lưu hoàn toàn độc lập với nhau."
         ),
+        "studio.auto_duration_chk": "Thời lượng riêng & tự trích theo số Shot (1→5s, +2s/shot)",
+        "studio.auto_duration_tip": (
+            "Mỗi phân cảnh tự tính thời lượng riêng từ Shot 1..5 (5s, 7s, 9s, 11s, 13s) "
+            "và không bị ghi đè khi cấu hình chung các thông số khác."
+        ),
         "studio.start_batch": "Bắt đầu tạo hàng loạt",
         "studio.ref_tag.shared": "Chung",
         "studio.ref_tag.scene": "Cảnh",
@@ -548,6 +563,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
             "Đã cập nhật {count} cảnh PENDING sang {model} ({summary}) "
             "với {shared_count} ảnh tham chiếu dùng chung.\n"
             "Ảnh riêng của từng phân cảnh vẫn được giữ nguyên."
+        ),
+        "studio.dlg.applied_body_per_scene_dur": (
+            "Đã cập nhật {count} cảnh PENDING sang {model} ({summary}) "
+            "với {shared_count} ảnh tham chiếu dùng chung.\n"
+            "Ảnh riêng và thời lượng riêng theo số Shot của từng cảnh vẫn được giữ nguyên."
         ),
         "studio.dlg.applied_over_limit": (
             "\n\nCảnh báo: có {count} cảnh vượt quá giới hạn tối đa {max_refs} ảnh của chế độ '{mode}'."
