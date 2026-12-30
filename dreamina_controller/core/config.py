@@ -33,6 +33,7 @@ class AppConfig:
     default_output_dir: Path = field(default_factory=default_output_dir)
     cli_path: str | None = None
     cli_profile: str = "default"
+    language: str = "en"
     concurrency: int = 1
     polling_interval_seconds: float = 6.0
     cli_timeout_seconds: int = 120

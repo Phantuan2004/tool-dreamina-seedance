@@ -38,6 +38,7 @@ from PyQt6.QtWidgets import (
 
 from dreamina_controller.adapters.dreamina import DreaminaAdapter, VideoModelSpec
 from dreamina_controller.core.config import AppConfig
+from dreamina_controller.core.i18n import tr
 from dreamina_controller.models import (
     GenerationJob,
     GenerationSettings,
@@ -69,36 +70,33 @@ class AutoMatchReferencesDialog(QDialog):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Auto-Match Reference Images by Scene #")
+        self.setWindowTitle(tr("automatch.title"))
         self.setMinimumWidth(480)
 
         layout = QVBoxLayout(self)
         layout.setSpacing(12)
 
-        intro = QLabel(
-            "Match generated scene images (e.g. scene_001.png -> Scene 001) to PENDING scenes, "
-            "while keeping your Shared References (characters/backgrounds) attached to every scene."
-        )
+        intro = QLabel(tr("automatch.intro"))
         intro.setWordWrap(True)
         intro.setObjectName("MutedLabel")
         layout.addWidget(intro)
 
         # Source selector
-        src_group = QGroupBox("Image Source")
+        src_group = QGroupBox(tr("automatch.source_group"))
         src_layout = QVBoxLayout(src_group)
-        self.from_project_radio = QRadioButton("From Image Studio Project (Recommended)")
+        self.from_project_radio = QRadioButton(tr("automatch.from_project"))
         self.project_combo = QComboBox()
         for proj in image_projects:
             self.project_combo.addItem(f"{proj.name}  ({proj.output_dir})", proj.id)
         if not image_projects:
-            self.project_combo.addItem("No Image Studio projects found", None)
+            self.project_combo.addItem(tr("automatch.no_image_projects"), None)
             self.from_project_radio.setEnabled(False)
 
-        self.from_folder_radio = QRadioButton("From Image Folder on Disk")
+        self.from_folder_radio = QRadioButton(tr("automatch.from_folder"))
         folder_row = QHBoxLayout()
         self.folder_edit = QLineEdit()
-        self.folder_edit.setPlaceholderText("Select folder containing scene_001.png, scene_002.png...")
-        self.browse_btn = QPushButton("Browse...")
+        self.folder_edit.setPlaceholderText(tr("automatch.folder_placeholder"))
+        self.browse_btn = QPushButton(tr("common.browse"))
         self.browse_btn.clicked.connect(self._browse_folder)
         folder_row.addWidget(self.folder_edit, stretch=1)
         folder_row.addWidget(self.browse_btn)
@@ -116,25 +114,23 @@ class AutoMatchReferencesDialog(QDialog):
         layout.addWidget(src_group)
 
         # Matching options
-        opt_group = QGroupBox("Matching & Order Options")
+        opt_group = QGroupBox(tr("automatch.options_group"))
         opt_layout = QVBoxLayout(opt_group)
         self.match_mode_combo = QComboBox()
-        self.match_mode_combo.addItem("Match by Scene Number (scene_001 -> Scene 001)", "scene_number")
-        self.match_mode_combo.addItem("Sequential Order (1st image -> 1st scene, ...)", "sequential")
-        opt_layout.addWidget(QLabel("Matching Rule:"))
+        self.match_mode_combo.addItem(tr("automatch.rule_scene_number"), "scene_number")
+        self.match_mode_combo.addItem(tr("automatch.rule_sequential"), "sequential")
+        opt_layout.addWidget(QLabel(tr("automatch.rule_label")))
         opt_layout.addWidget(self.match_mode_combo)
 
-        self.sync_shared_chk = QCheckBox(
-            f"Sync current Shared References ({shared_count} file(s)) to matched scenes"
-        )
+        self.sync_shared_chk = QCheckBox(tr("automatch.sync_shared", count=shared_count))
         self.sync_shared_chk.setChecked(shared_count > 0)
         opt_layout.addWidget(self.sync_shared_chk)
 
-        self.include_failed_chk = QCheckBox("Also update FAILED / CANCELLED scenes")
+        self.include_failed_chk = QCheckBox(tr("automatch.include_failed"))
         self.include_failed_chk.setChecked(False)
         opt_layout.addWidget(self.include_failed_chk)
 
-        self.switch_m2v_chk = QCheckBox("Switch PENDING scenes from 't2v' to 'm2v' (supports multi-image components)")
+        self.switch_m2v_chk = QCheckBox(tr("automatch.switch_m2v"))
         show_m2v_opt = current_mode == "t2v" and supports_m2v
         self.switch_m2v_chk.setVisible(show_m2v_opt)
         self.switch_m2v_chk.setChecked(show_m2v_opt)
@@ -145,6 +141,12 @@ class AutoMatchReferencesDialog(QDialog):
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
+        ok_btn = buttons.button(QDialogButtonBox.StandardButton.Ok)
+        cancel_btn = buttons.button(QDialogButtonBox.StandardButton.Cancel)
+        if ok_btn:
+            ok_btn.setText(tr("common.ok"))
+        if cancel_btn:
+            cancel_btn.setText(tr("common.cancel"))
         buttons.accepted.connect(self._accept_validated)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
@@ -157,18 +159,18 @@ class AutoMatchReferencesDialog(QDialog):
         self.browse_btn.setEnabled(not use_proj)
 
     def _browse_folder(self) -> None:
-        folder = QFileDialog.getExistingDirectory(self, "Select Scene Images Folder")
+        folder = QFileDialog.getExistingDirectory(self, tr("automatch.select_folder_title"))
         if folder:
             self.folder_edit.setText(folder)
 
     def _accept_validated(self) -> None:
         if self.from_project_radio.isChecked():
             if self.project_combo.currentData() is None:
-                QMessageBox.warning(self, "Missing Source", "Please select an Image Studio project.")
+                QMessageBox.warning(self, tr("automatch.missing_source"), tr("automatch.missing_project_msg"))
                 return
         else:
             if not self.folder_edit.text().strip():
-                QMessageBox.warning(self, "Missing Folder", "Please select an image folder.")
+                QMessageBox.warning(self, tr("automatch.missing_folder_title"), tr("automatch.missing_folder_msg"))
                 return
         self.accept()
 
@@ -219,12 +221,15 @@ class ProjectEditorWidget(QWidget):
         self._workers: list[QThread] = []
         self._models_by_id: dict[str, VideoModelSpec] = {}
         self._account_tier: str | None = None
+        self._logged_in_state: bool | None = None
+        self._cap_state: tuple[str, dict] = ("loading_default", {})
         self._current_project: Project | None = None
         self._scenes: list[GenerationJob] = []
         self._selected_job_id: int | None = None
         self._populating_controls = False
 
         self._build_ui()
+        self.retranslate_ui()
         self.reload_projects()
 
     def _build_ui(self) -> None:
@@ -234,12 +239,11 @@ class ProjectEditorWidget(QWidget):
 
         # Header + Project Controls
         top_bar = QHBoxLayout()
-        screen_title = "Image Studio" if self._media_type == "image" else "Video Studio"
-        title = QLabel(screen_title)
-        title.setObjectName("PageTitle")
-        top_bar.addWidget(title)
+        self.title_lbl = QLabel()
+        self.title_lbl.setObjectName("PageTitle")
+        top_bar.addWidget(self.title_lbl)
 
-        self.tier_badge_lbl = QLabel("Account Tier: Checking...")
+        self.tier_badge_lbl = QLabel()
         self.tier_badge_lbl.setStyleSheet(
             "background-color: #23272F; color: #C7CDD6; border: 1px solid #353B47; "
             "border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 600;"
@@ -252,14 +256,14 @@ class ProjectEditorWidget(QWidget):
         self.project_combo.currentIndexChanged.connect(self._on_project_selected)
         top_bar.addWidget(self.project_combo)
 
-        self.new_proj_btn = QPushButton("New Project")
+        self.new_proj_btn = QPushButton()
         self.new_proj_btn.clicked.connect(self._create_project)
-        self.rename_proj_btn = QPushButton("Rename")
+        self.rename_proj_btn = QPushButton()
         self.rename_proj_btn.clicked.connect(self._rename_project)
-        self.delete_proj_btn = QPushButton("Delete")
+        self.delete_proj_btn = QPushButton()
         self.delete_proj_btn.setObjectName("DangerButton")
         self.delete_proj_btn.clicked.connect(self._delete_project)
-        self.open_canvas_btn = QPushButton("Open Canvas Web")
+        self.open_canvas_btn = QPushButton()
         self.open_canvas_btn.clicked.connect(self._open_web_canvas)
 
         for btn in (self.new_proj_btn, self.rename_proj_btn, self.delete_proj_btn, self.open_canvas_btn):
@@ -271,14 +275,15 @@ class ProjectEditorWidget(QWidget):
         dir_card.setObjectName("Card")
         dir_layout = QHBoxLayout(dir_card)
         dir_layout.setContentsMargins(12, 8, 12, 8)
-        dir_layout.addWidget(QLabel("Output Folder:"))
+        self.output_folder_lbl = QLabel()
+        dir_layout.addWidget(self.output_folder_lbl)
         self.output_dir_edit = QLineEdit()
         self.output_dir_edit.setReadOnly(True)
         dir_layout.addWidget(self.output_dir_edit, stretch=1)
-        self.browse_dir_btn = QPushButton("Choose Folder...")
+        self.browse_dir_btn = QPushButton()
         self.browse_dir_btn.clicked.connect(self._choose_output_dir)
         dir_layout.addWidget(self.browse_dir_btn)
-        self.refresh_models_btn = QPushButton("Refresh CLI Models")
+        self.refresh_models_btn = QPushButton()
         self.refresh_models_btn.clicked.connect(lambda: self.load_capabilities_async(refresh=True))
         dir_layout.addWidget(self.refresh_models_btn)
         root.addWidget(dir_card)
@@ -292,11 +297,11 @@ class ProjectEditorWidget(QWidget):
         left_layout.setSpacing(8)
 
         prompt_bar = QHBoxLayout()
-        self.import_btn = QPushButton("Import Prompts (TXT/CSV/JSON)")
+        self.import_btn = QPushButton()
         self.import_btn.clicked.connect(self._import_prompts)
-        self.add_scene_btn = QPushButton("Add Scene")
+        self.add_scene_btn = QPushButton()
         self.add_scene_btn.clicked.connect(self._add_scene)
-        self.del_scene_btn = QPushButton("Remove Scene")
+        self.del_scene_btn = QPushButton()
         self.del_scene_btn.clicked.connect(self._delete_selected_scene)
         prompt_bar.addWidget(self.import_btn)
         prompt_bar.addWidget(self.add_scene_btn)
@@ -305,9 +310,6 @@ class ProjectEditorWidget(QWidget):
         left_layout.addLayout(prompt_bar)
 
         self.scene_table = QTableWidget(0, 7)
-        self.scene_table.setHorizontalHeaderLabels(
-            ["Scene", "Prompt", "Model", "Settings", "Status", "Task ID", "Output File"]
-        )
         self.scene_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.scene_table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
         self.scene_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
@@ -342,28 +344,18 @@ class ProjectEditorWidget(QWidget):
         body_layout.setContentsMargins(2, 2, 6, 2)
         body_layout.setSpacing(10)
 
-        self.editor_title_lbl = QLabel("Scene Editor")
+        self.editor_title_lbl = QLabel()
         self.editor_title_lbl.setObjectName("SectionTitle")
         body_layout.addWidget(self.editor_title_lbl)
 
         self.prompt_edit = QPlainTextEdit()
-        prompt_hint = (
-            "Enter image prompt for the selected scene..."
-            if self._media_type == "image"
-            else "Enter video prompt for the selected scene..."
-        )
-        self.prompt_edit.setPlaceholderText(prompt_hint)
         self.prompt_edit.setMaximumHeight(96)
-        body_layout.addWidget(QLabel("Prompt:"))
+        self.prompt_lbl = QLabel()
+        body_layout.addWidget(self.prompt_lbl)
         body_layout.addWidget(self.prompt_edit)
 
-        cfg_title = (
-            "Image Generation Settings (from CLI)"
-            if self._media_type == "image"
-            else "Video Generation Settings (from CLI)"
-        )
-        cfg_group = QGroupBox(cfg_title)
-        self._cfg_form = QFormLayout(cfg_group)
+        self.cfg_group = QGroupBox()
+        self._cfg_form = QFormLayout(self.cfg_group)
         form = self._cfg_form
         form.setSpacing(8)
 
@@ -374,37 +366,40 @@ class ProjectEditorWidget(QWidget):
         self.ratio_combo = QComboBox()
         self.resolution_combo = QComboBox()
 
-        self.quality_label = QLabel("Quality:")
+        self.model_row_lbl = QLabel()
+        self.mode_row_lbl = QLabel()
+        self.ratio_row_lbl = QLabel()
+        self.resolution_row_lbl = QLabel()
+        self.quality_label = QLabel()
         self.quality_combo = QComboBox()
-        self.background_label = QLabel("Background:")
+        self.background_label = QLabel()
         self.background_combo = QComboBox()
 
-        self.duration_label = QLabel("Duration:")
+        self.duration_label = QLabel()
         self.duration_spin = QSpinBox()
         self.duration_spin.setRange(4, 30)
         self.duration_spin.setValue(5)
-        self.duration_spin.setSuffix(" s")
 
-        self.count_label = QLabel("Count:")
+        self.count_label = QLabel()
         self.count_spin = QSpinBox()
         self.count_spin.setRange(1, 8)
         self.count_spin.setValue(1)
 
+        self.credit_ceiling_lbl = QLabel()
         self.credit_ceiling_spin = QSpinBox()
         self.credit_ceiling_spin.setRange(0, 100000)
-        self.credit_ceiling_spin.setSpecialValueText("Auto (--yes)")
         self.credit_ceiling_spin.setValue(0)
 
-        form.addRow("Model:", self.model_combo)
-        form.addRow("Mode:", self.mode_combo)
-        form.addRow("Aspect Ratio:", self.ratio_combo)
-        form.addRow("Resolution:", self.resolution_combo)
+        form.addRow(self.model_row_lbl, self.model_combo)
+        form.addRow(self.mode_row_lbl, self.mode_combo)
+        form.addRow(self.ratio_row_lbl, self.ratio_combo)
+        form.addRow(self.resolution_row_lbl, self.resolution_combo)
         form.addRow(self.quality_label, self.quality_combo)
         form.addRow(self.background_label, self.background_combo)
         form.addRow(self.duration_label, self.duration_spin)
         form.addRow(self.count_label, self.count_spin)
-        form.addRow("Credit Ceiling:", self.credit_ceiling_spin)
-        body_layout.addWidget(cfg_group)
+        form.addRow(self.credit_ceiling_lbl, self.credit_ceiling_spin)
+        body_layout.addWidget(self.cfg_group)
 
         is_video = self._media_type == "video"
         self.duration_label.setVisible(is_video)
@@ -414,77 +409,74 @@ class ProjectEditorWidget(QWidget):
         self.background_label.setVisible(False)
         self.background_combo.setVisible(False)
 
-        self.cap_status_lbl = QLabel("Capabilities: loading from CLI...")
+        self.cap_status_lbl = QLabel()
         self.cap_status_lbl.setObjectName("MutedLabel")
         self.cap_status_lbl.setWordWrap(True)
         body_layout.addWidget(self.cap_status_lbl)
 
         # Layered Reference Images Box: Shared (Characters/Bg) + Per-Scene (Ordered)
-        ref_group = QGroupBox("Reference Images (Shared + Per-Scene)")
-        ref_layout = QVBoxLayout(ref_group)
+        self.ref_group = QGroupBox()
+        ref_layout = QVBoxLayout(self.ref_group)
         ref_layout.setSpacing(6)
         self.ref_hint_lbl = QLabel("")
         self.ref_hint_lbl.setObjectName("MutedLabel")
         self.ref_hint_lbl.setWordWrap(True)
         ref_layout.addWidget(self.ref_hint_lbl)
 
-        shared_hdr = QLabel("Shared References (Character / Background — all scenes):")
-        shared_hdr.setStyleSheet("font-size: 11px; color: #C7CDD6;")
-        ref_layout.addWidget(shared_hdr)
+        self.shared_hdr_lbl = QLabel()
+        self.shared_hdr_lbl.setStyleSheet("font-size: 11px; color: #C7CDD6;")
+        ref_layout.addWidget(self.shared_hdr_lbl)
         self.shared_ref_list = QListWidget()
         self.shared_ref_list.setMaximumHeight(58)
         ref_layout.addWidget(self.shared_ref_list)
 
         shared_btns = QHBoxLayout()
-        self.add_shared_ref_btn = QPushButton("Add Shared...")
+        self.add_shared_ref_btn = QPushButton()
         self.add_shared_ref_btn.clicked.connect(self._add_shared_reference_image)
-        self.clear_shared_ref_btn = QPushButton("Clear Shared")
+        self.clear_shared_ref_btn = QPushButton()
         self.clear_shared_ref_btn.clicked.connect(self.shared_ref_list.clear)
         shared_btns.addWidget(self.add_shared_ref_btn)
         shared_btns.addWidget(self.clear_shared_ref_btn)
         ref_layout.addLayout(shared_btns)
 
-        scene_hdr = QLabel("Per-Scene Image(s) (this scene / matched by Scene #):")
-        scene_hdr.setStyleSheet("font-size: 11px; color: #C7CDD6; margin-top: 4px;")
-        ref_layout.addWidget(scene_hdr)
+        self.scene_hdr_lbl = QLabel()
+        self.scene_hdr_lbl.setStyleSheet("font-size: 11px; color: #C7CDD6; margin-top: 4px;")
+        ref_layout.addWidget(self.scene_hdr_lbl)
         self.ref_list = QListWidget()
         self.ref_list.setMaximumHeight(58)
         ref_layout.addWidget(self.ref_list)
 
         ref_btns = QHBoxLayout()
-        self.add_ref_btn = QPushButton("Add Scene Img...")
+        self.add_ref_btn = QPushButton()
         self.add_ref_btn.clicked.connect(self._add_reference_image)
-        self.clear_ref_btn = QPushButton("Clear Scene")
+        self.clear_ref_btn = QPushButton()
         self.clear_ref_btn.clicked.connect(self.ref_list.clear)
         ref_btns.addWidget(self.add_ref_btn)
         ref_btns.addWidget(self.clear_ref_btn)
         ref_layout.addLayout(ref_btns)
 
-        self.auto_match_btn = QPushButton("Auto-Match Scene Images by Scene #...")
+        self.auto_match_btn = QPushButton()
         self.auto_match_btn.clicked.connect(self._open_auto_match_dialog)
         ref_layout.addWidget(self.auto_match_btn)
 
-        self.scene_ref_first_chk = QCheckBox("Order: Put Scene image before Shared references")
-        self.scene_ref_first_chk.setToolTip(
-            "Unchecked: [Shared Refs] then [Scene Image]. Checked: [Scene Image] then [Shared Refs]."
-        )
+        self.scene_ref_first_chk = QCheckBox()
         ref_layout.addWidget(self.scene_ref_first_chk)
-        body_layout.addWidget(ref_group)
+        body_layout.addWidget(self.ref_group)
         body_layout.addStretch()
 
         scroll.setWidget(scroll_body)
         right_layout.addWidget(scroll, stretch=1)
 
         edit_btns = QHBoxLayout()
-        self.save_scene_btn = QPushButton("Save Scene")
+        self.save_scene_btn = QPushButton()
         self.save_scene_btn.clicked.connect(self._save_selected_scene)
-        self.apply_all_btn = QPushButton("Apply Settings to Pending")
+        self.apply_all_btn = QPushButton()
         self.apply_all_btn.clicked.connect(self._apply_settings_to_pending)
         edit_btns.addWidget(self.save_scene_btn)
         edit_btns.addWidget(self.apply_all_btn)
         right_layout.addLayout(edit_btns)
 
-        self.start_gen_btn = QPushButton("Start Batch Generation")
+        self.start_gen_btn = QPushButton()
         self.start_gen_btn.setObjectName("PrimaryButton")
         self.start_gen_btn.setMinimumHeight(38)
         self.start_gen_btn.clicked.connect(self._start_generation)
@@ -494,26 +486,119 @@ class ProjectEditorWidget(QWidget):
         splitter.setSizes([640, 380])
         root.addWidget(splitter, stretch=1)
 
+    def retranslate_ui(self) -> None:
+        self.title_lbl.setText(
+            tr("studio.image.title") if self._media_type == "image" else tr("studio.video.title")
+        )
+        if self._logged_in_state is None:
+            self.tier_badge_lbl.setText(tr("studio.tier.checking"))
+        else:
+            self.set_account_tier(self._account_tier, logged_in=self._logged_in_state)
+
+        self.new_proj_btn.setText(tr("studio.new_project"))
+        self.rename_proj_btn.setText(tr("studio.rename"))
+        self.delete_proj_btn.setText(tr("studio.delete"))
+        self.open_canvas_btn.setText(tr("studio.open_canvas_web"))
+        self.output_folder_lbl.setText(tr("studio.output_folder"))
+        self.browse_dir_btn.setText(tr("studio.choose_folder"))
+        self.refresh_models_btn.setText(tr("studio.refresh_models"))
+        self.import_btn.setText(tr("studio.import_prompts"))
+        self.add_scene_btn.setText(tr("studio.add_scene"))
+        self.del_scene_btn.setText(tr("studio.remove_scene"))
+
+        self.scene_table.setHorizontalHeaderLabels(
+            [
+                tr("studio.table.scene"),
+                tr("studio.table.prompt"),
+                tr("studio.table.model"),
+                tr("studio.table.settings"),
+                tr("studio.table.status"),
+                tr("studio.table.task_id"),
+                tr("studio.table.output_file"),
+            ]
+        )
+
+        self.prompt_lbl.setText(tr("studio.prompt_label"))
+        self.prompt_edit.setPlaceholderText(
+            tr("studio.prompt_hint.image") if self._media_type == "image" else tr("studio.prompt_hint.video")
+        )
+        self.cfg_group.setTitle(
+            tr("studio.cfg.image") if self._media_type == "image" else tr("studio.cfg.video")
+        )
+        self.model_row_lbl.setText(tr("studio.model_label"))
+        self.mode_row_lbl.setText(tr("studio.mode_label"))
+        self.ratio_row_lbl.setText(tr("studio.ratio_label"))
+        self.resolution_row_lbl.setText(tr("studio.resolution_label"))
+        self.quality_label.setText(tr("studio.quality_label"))
+        self.background_label.setText(tr("studio.background_label"))
+        self.duration_label.setText(tr("studio.duration_label"))
+        self.duration_spin.setSuffix(tr("studio.duration_suffix"))
+        self.count_label.setText(tr("studio.count_label"))
+        self.credit_ceiling_lbl.setText(tr("studio.credit_ceiling_label"))
+        self.credit_ceiling_spin.setSpecialValueText(tr("studio.credit_auto"))
+
+        self._render_cap_status()
+
+        self.ref_group.setTitle(tr("studio.refs_group"))
+        self.shared_hdr_lbl.setText(tr("studio.shared_refs_hdr"))
+        self.add_shared_ref_btn.setText(tr("studio.add_shared"))
+        self.clear_shared_ref_btn.setText(tr("studio.clear_shared"))
+        self.scene_hdr_lbl.setText(tr("studio.scene_refs_hdr"))
+        self.add_ref_btn.setText(tr("studio.add_scene_img"))
+        self.clear_ref_btn.setText(tr("studio.clear_scene"))
+        self.auto_match_btn.setText(tr("studio.auto_match"))
+        self.scene_ref_first_chk.setText(tr("studio.scene_ref_first"))
+        self.scene_ref_first_chk.setToolTip(tr("studio.scene_ref_first_tip"))
+        self.save_scene_btn.setText(tr("studio.save_scene"))
+        self.apply_all_btn.setText(tr("studio.apply_pending"))
+        self.start_gen_btn.setText(tr("studio.start_batch"))
+
+        selected_job = next((j for j in self._scenes if j.id == self._selected_job_id), None)
+        if selected_job is not None:
+            self.editor_title_lbl.setText(
+                tr("studio.editor_scene_title", scene=selected_job.scene_number, status=selected_job.status.value)
+            )
+            self._populate_mode_constraints(selected_job.model, selected_job.settings.mode, selected_job.settings)
+        else:
+            self.editor_title_lbl.setText(tr("studio.editor_title"))
+            if not self._populating_controls:
+                self._on_mode_changed()
+
+    def _render_cap_status(self) -> None:
+        state_key, kwargs = self._cap_state
+        media_label = tr("studio.media.image") if self._media_type == "image" else tr("studio.media.video")
+        if state_key == "loading_default":
+            self.cap_status_lbl.setText(tr("studio.cap.loading_default"))
+        elif state_key == "loading":
+            self.cap_status_lbl.setText(tr("studio.cap.loading", media=media_label))
+        elif state_key == "loaded":
+            self.cap_status_lbl.setText(tr("studio.cap.loaded", count=kwargs["count"], media=media_label))
+        elif state_key == "none":
+            self.cap_status_lbl.setText(tr("studio.cap.none", media=media_label))
+        elif state_key == "unavailable":
+            self.cap_status_lbl.setText(tr("studio.cap.unavailable", err=kwargs["err"]))
+
     def set_account_tier(self, tier_text: str | None, *, logged_in: bool = True) -> None:
         """Display the active Dreamina account plan/tier (e.g. ULTRA, MAESTRO, PRO)."""
         self._account_tier = tier_text
+        self._logged_in_state = logged_in
         if not logged_in:
-            self.tier_badge_lbl.setText("Account: Not Signed In")
+            self.tier_badge_lbl.setText(tr("studio.tier.not_signed_in"))
             self.tier_badge_lbl.setStyleSheet(
                 "background-color: #23272F; color: #D29922; border: 1px solid #353B47; "
                 "border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 600;"
             )
             return
         label = (tier_text or "Standard").upper()
-        self.tier_badge_lbl.setText(f"Plan: {label}")
+        self.tier_badge_lbl.setText(tr("studio.tier.plan", tier=label))
         self.tier_badge_lbl.setStyleSheet(
             "background-color: #23272F; color: #56D364; border: 1px solid #353B47; "
             "border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 600;"
         )
 
     def load_capabilities_async(self, *, refresh: bool = False) -> None:
-        media_label = "image" if self._media_type == "image" else "video"
-        self.cap_status_lbl.setText(f"Loading {media_label} model specs from Dreamina CLI...")
+        self._cap_state = ("loading", {})
+        self._render_cap_status()
         self.refresh_models_btn.setEnabled(False)
 
         def _fetch() -> list[VideoModelSpec]:
@@ -528,13 +613,15 @@ class ProjectEditorWidget(QWidget):
             self._models_by_id = {m.model: m for m in models}
             self._populate_model_combo()
             if models:
-                self.cap_status_lbl.setText(f"Loaded {len(models)} {media_label} model(s) from CLI.")
+                self._cap_state = ("loaded", {"count": len(models)})
             else:
-                self.cap_status_lbl.setText(f"No {media_label} models returned by CLI.")
+                self._cap_state = ("none", {})
+            self._render_cap_status()
 
         def _fail(err: str) -> None:
             self.refresh_models_btn.setEnabled(True)
-            self.cap_status_lbl.setText(f"CLI capabilities unavailable: {err}")
+            self._cap_state = ("unavailable", {"err": err})
+            self._render_cap_status()
 
         run_in_background(
             self,
@@ -675,7 +762,9 @@ class ProjectEditorWidget(QWidget):
 
     def _populate_editor_for_job(self, job: GenerationJob) -> None:
         self._selected_job_id = job.id
-        self.editor_title_lbl.setText(f"Scene {job.scene_number:03d} ({job.status.value})")
+        self.editor_title_lbl.setText(
+            tr("studio.editor_scene_title", scene=job.scene_number, status=job.status.value)
+        )
         self.prompt_edit.setPlainText(job.prompt)
 
         settings = job.settings
@@ -841,14 +930,10 @@ class ProjectEditorWidget(QWidget):
         self.scene_ref_first_chk.setEnabled(refs_allowed)
         self.auto_match_btn.setEnabled(self._current_project is not None)
         if not refs_allowed:
-            alt = "i2i" if self._media_type == "image" else "first_last_frame or m2v"
-            self.ref_hint_lbl.setText(
-                f"Mode '{mode_name}' does not support reference images. Switch to {alt}."
-            )
+            alt = "i2i" if self._media_type == "image" else "first_last_frame / m2v"
+            self.ref_hint_lbl.setText(tr("studio.refs_unsupported", mode=mode_name, alt=alt))
         else:
-            self.ref_hint_lbl.setText(
-                f"Mode '{mode_name}' accepts up to {max_refs} total image(s) (Shared + Scene)."
-            )
+            self.ref_hint_lbl.setText(tr("studio.refs_supported", mode=mode_name, max_refs=max_refs))
 
     @staticmethod
     def _select_or_insert_combo(
@@ -896,9 +981,9 @@ class ProjectEditorWidget(QWidget):
         for idx, path_str in enumerate(settings.effective_reference_images(), start=1):
             tags: list[str] = []
             if path_str in shared_set:
-                tags.append("Shared")
+                tags.append(tr("studio.ref_tag.shared"))
             if path_str in scene_set:
-                tags.append("Scene")
+                tags.append(tr("studio.ref_tag.scene"))
             prefix = f"[{'/'.join(tags)}] " if tags else ""
             lines.append(f"{idx}. {prefix}{path_str}")
         return "\n".join(lines)
@@ -959,15 +1044,19 @@ class ProjectEditorWidget(QWidget):
         return model_id, settings
 
     def _create_project(self) -> None:
-        dialog_title = "New Image Project" if self._media_type == "image" else "New Video Project"
-        name, ok = QInputDialog.getText(self, dialog_title, "Project name:")
+        dialog_title = (
+            tr("studio.dlg.new_image_project")
+            if self._media_type == "image"
+            else tr("studio.dlg.new_video_project")
+        )
+        name, ok = QInputDialog.getText(self, dialog_title, tr("studio.dlg.project_name"))
         if not ok or not name.strip():
             return
         safe_slug = "".join(c if c.isalnum() or c in ("-", "_", " ") else "_" for c in name.strip()).strip()
         suggested = self._config.default_output_dir / (safe_slug or "Project")
         folder = QFileDialog.getExistingDirectory(
             self,
-            "Select Output Folder",
+            tr("studio.dlg.select_output"),
             str(suggested.parent),
         )
         output_dir = Path(folder) if folder else suggested
@@ -984,7 +1073,10 @@ class ProjectEditorWidget(QWidget):
         if not self._current_project:
             return
         name, ok = QInputDialog.getText(
-            self, "Rename Project", "New project name:", text=self._current_project.name
+            self,
+            tr("studio.dlg.rename_project"),
+            tr("studio.dlg.new_project_name"),
+            text=self._current_project.name,
         )
         if not ok or not name.strip():
             return
@@ -998,8 +1090,8 @@ class ProjectEditorWidget(QWidget):
             return
         reply = QMessageBox.question(
             self,
-            "Delete Project",
-            f"Delete project '{self._current_project.name}' and its local job records?",
+            tr("studio.dlg.delete_project"),
+            tr("studio.dlg.delete_project_confirm", name=self._current_project.name),
         )
         if reply != QMessageBox.StandardButton.Yes:
             return
@@ -1012,7 +1104,7 @@ class ProjectEditorWidget(QWidget):
         if not self._current_project:
             return
         folder = QFileDialog.getExistingDirectory(
-            self, "Select Output Folder", self._current_project.output_dir
+            self, tr("studio.dlg.select_output"), self._current_project.output_dir
         )
         if not folder:
             return
@@ -1028,16 +1120,16 @@ class ProjectEditorWidget(QWidget):
             return
         file_path, _ = QFileDialog.getOpenFileName(
             self,
-            "Import Prompts",
+            tr("studio.dlg.import_title"),
             "",
-            "Prompt Files (*.txt *.csv *.json);;All Files (*.*)",
+            tr("studio.dlg.import_filter"),
         )
         if not file_path:
             return
         try:
             items = self._project_service.parse_prompts_file(file_path)
             if not items:
-                QMessageBox.information(self, "Import Prompts", "No valid prompts found in file.")
+                QMessageBox.information(self, tr("studio.dlg.import_title"), tr("studio.dlg.import_empty"))
                 return
             model_id, settings = self._current_editor_settings()
             added = self._project_service.add_scenes(
@@ -1049,14 +1141,18 @@ class ProjectEditorWidget(QWidget):
             self._load_project(self._current_project.id)
             if self._on_projects_changed:
                 self._on_projects_changed()
-            QMessageBox.information(self, "Import Prompts", f"Imported {len(added)} scene(s).")
+            QMessageBox.information(
+                self, tr("studio.dlg.import_title"), tr("studio.dlg.import_done", count=len(added))
+            )
         except Exception as exc:
-            QMessageBox.warning(self, "Import Failed", str(exc))
+            QMessageBox.warning(self, tr("studio.dlg.import_failed"), str(exc))
 
     def _add_scene(self) -> None:
         if not self._current_project:
             return
-        prompt, ok = QInputDialog.getMultiLineText(self, "Add Scene", "Prompt:")
+        prompt, ok = QInputDialog.getMultiLineText(
+            self, tr("studio.add_scene"), tr("studio.dlg.add_scene_prompt")
+        )
         if not ok or not prompt.strip():
             return
         model_id, settings = self._current_editor_settings()
@@ -1078,7 +1174,9 @@ class ProjectEditorWidget(QWidget):
             return
         job = next((j for j in self._scenes if j.id == self._selected_job_id), None)
         if job and job.status in (JobStatus.SUBMITTING, JobStatus.PROCESSING, JobStatus.DOWNLOADING):
-            QMessageBox.warning(self, "Cannot Delete", "Cannot delete a scene while it is running.")
+            QMessageBox.warning(
+                self, tr("studio.dlg.cannot_delete_title"), tr("studio.dlg.cannot_delete_running")
+            )
             return
         self._project_service._job_repo.delete(self._selected_job_id)  # noqa: SLF001
         self._selected_job_id = None
@@ -1089,9 +1187,9 @@ class ProjectEditorWidget(QWidget):
     def _add_shared_reference_image(self) -> None:
         paths, _ = QFileDialog.getOpenFileNames(
             self,
-            "Select Shared Reference Image(s) (Character / Background)",
+            tr("studio.dlg.select_shared_imgs"),
             "",
-            "Images (*.png *.jpg *.jpeg *.webp *.bmp);;All Files (*.*)",
+            tr("studio.dlg.image_filter"),
         )
         existing = set(self._list_ref_paths(self.shared_ref_list))
         for p in paths:
@@ -1102,9 +1200,9 @@ class ProjectEditorWidget(QWidget):
     def _add_reference_image(self) -> None:
         paths, _ = QFileDialog.getOpenFileNames(
             self,
-            "Select Scene Reference Image(s)",
+            tr("studio.dlg.select_scene_imgs"),
             "",
-            "Images (*.png *.jpg *.jpeg *.webp *.bmp);;All Files (*.*)",
+            tr("studio.dlg.image_filter"),
         )
         existing = set(self._list_ref_paths(self.ref_list))
         for p in paths:
@@ -1135,7 +1233,6 @@ class ProjectEditorWidget(QWidget):
         if dlg.switch_m2v_chk.isVisible() and dlg.switch_m2v_chk.isChecked() and supports_m2v:
             effective_mode = "m2v"
             self._select_or_insert_combo(self.mode_combo, "m2v")
-            # Re-read editor settings after switching mode to m2v
             model_id, settings = self._current_editor_settings()
             self._project_service.apply_settings_to_pending(
                 self._current_project.id,
@@ -1159,31 +1256,31 @@ class ProjectEditorWidget(QWidget):
                 include_failed=dlg.include_failed_chk.isChecked(),
             )
         except Exception as exc:
-            QMessageBox.warning(self, "Auto-Match Failed", str(exc))
+            QMessageBox.warning(self, tr("automatch.failed_title"), str(exc))
             return
 
         self._load_project(self._current_project.id, preserve_selection=True)
-        lines = [f"Matched and updated {result.updated_count} scene(s)."]
+        lines = [tr("automatch.matched_count", count=result.updated_count)]
         if dlg.sync_shared_chk.isChecked() and shared_to_sync:
-            lines.append(f"Synced {len(shared_to_sync)} shared reference(s) to each matched scene.")
+            lines.append(tr("automatch.synced_shared", count=len(shared_to_sync)))
         if result.unmatched_scenes:
             missing_preview = ", ".join(f"{n:03d}" for n in result.unmatched_scenes[:10])
             suffix = "..." if len(result.unmatched_scenes) > 10 else ""
-            lines.append(f"No matching image found for scene(s): {missing_preview}{suffix}")
+            lines.append(tr("automatch.unmatched", list=f"{missing_preview}{suffix}"))
         if result.warnings:
             lines.append("")
-            lines.append("Warnings:")
+            lines.append(tr("automatch.warnings_hdr"))
             lines.extend(result.warnings[:5])
             if len(result.warnings) > 5:
-                lines.append(f"...and {len(result.warnings) - 5} more warning(s).")
-        QMessageBox.information(self, "Auto-Match Complete", "\n".join(lines))
+                lines.append(tr("automatch.more_warnings", count=len(result.warnings) - 5))
+        QMessageBox.information(self, tr("automatch.complete_title"), "\n".join(lines))
 
     def _save_selected_scene(self) -> bool:
         if self._selected_job_id is None or not self._current_project:
             return False
         prompt = self.prompt_edit.toPlainText().strip()
         if not prompt:
-            QMessageBox.warning(self, "Validation", "Prompt cannot be empty.")
+            QMessageBox.warning(self, tr("studio.dlg.validation"), tr("studio.dlg.prompt_empty"))
             return False
         model_id, settings = self._current_editor_settings()
         max_refs = self._current_max_refs(model_id, settings.mode)
@@ -1191,9 +1288,14 @@ class ProjectEditorWidget(QWidget):
         if max_refs is not None and total_refs > max_refs:
             QMessageBox.warning(
                 self,
-                "Too Many References",
-                f"Mode '{settings.mode}' on '{model_id}' allows at most {max_refs} reference image(s), "
-                f"but this scene has {total_refs}.",
+                tr("studio.dlg.too_many_refs_title"),
+                tr(
+                    "studio.dlg.too_many_refs_body",
+                    mode=settings.mode,
+                    model=model_id,
+                    max_refs=max_refs,
+                    total=total_refs,
+                ),
             )
             return False
         try:
@@ -1206,7 +1308,7 @@ class ProjectEditorWidget(QWidget):
             self._load_project(self._current_project.id, preserve_selection=True)
             return True
         except Exception as exc:
-            QMessageBox.warning(self, "Save Failed", str(exc))
+            QMessageBox.warning(self, tr("studio.dlg.save_failed"), str(exc))
             return False
 
     def _apply_settings_to_pending(self) -> None:
@@ -1220,11 +1322,15 @@ class ProjectEditorWidget(QWidget):
         )
         max_refs = self._current_max_refs(model_id, settings.mode)
         self._load_project(self._current_project.id, preserve_selection=True)
-        msg = (
-            f"Updated {updated_count} PENDING scene(s) with {model_id} "
-            f"({settings.mode}, {settings.ratio}, {settings.resolution}, {settings.duration}s) "
-            f"and {len(settings.shared_reference_images)} shared reference(s).\n"
-            "Each scene's own per-scene image(s) were preserved."
+        summary_parts = [settings.mode, settings.ratio, settings.resolution]
+        if self._media_type == "video":
+            summary_parts.append(f"{settings.duration}s")
+        msg = tr(
+            "studio.dlg.applied_body",
+            count=updated_count,
+            model=model_id,
+            summary=", ".join(summary_parts),
+            shared_count=len(settings.shared_reference_images),
         )
         if max_refs is not None:
             over = [
@@ -1233,8 +1339,13 @@ class ProjectEditorWidget(QWidget):
                 if j.status == JobStatus.PENDING and len(j.settings.effective_reference_images()) > max_refs
             ]
             if over:
-                msg += f"\n\nWarning: {len(over)} scene(s) exceed mode '{settings.mode}' max {max_refs} ref(s)."
-        QMessageBox.information(self, "Applied Settings", msg)
+                msg += tr(
+                    "studio.dlg.applied_over_limit",
+                    count=len(over),
+                    mode=settings.mode,
+                    max_refs=max_refs,
+                )
+        QMessageBox.information(self, tr("studio.dlg.applied_title"), msg)
 
     def _start_generation(self) -> None:
         if not self._current_project:
@@ -1244,7 +1355,9 @@ class ProjectEditorWidget(QWidget):
 
         pending = self._project_service.list_scenes(self._current_project.id, status=JobStatus.PENDING)
         if not pending:
-            QMessageBox.information(self, "Nothing to Generate", "No PENDING scenes in this project.")
+            QMessageBox.information(
+                self, tr("studio.dlg.nothing_gen_title"), tr("studio.dlg.nothing_gen_body")
+            )
             return
         self._generation_service.start_batch(self._current_project.id)
         if self._on_generation_started:

@@ -19,6 +19,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from dreamina_controller.core.i18n import tr
 from dreamina_controller.models import GenerationJob, JobStatus
 from dreamina_controller.repositories import JobRepository
 from dreamina_controller.scheduler import JobScheduler
@@ -57,6 +58,7 @@ class GenerationMonitorWidget(QWidget):
         self._jobs: list[GenerationJob] = []
 
         self._build_ui()
+        self.retranslate_ui()
         self.refresh_filters_and_table()
 
     def _build_ui(self) -> None:
@@ -65,27 +67,29 @@ class GenerationMonitorWidget(QWidget):
         root.setSpacing(12)
 
         header = QHBoxLayout()
-        title = QLabel("Generation Monitor")
-        title.setObjectName("PageTitle")
-        header.addWidget(title)
+        self.title_lbl = QLabel()
+        self.title_lbl.setObjectName("PageTitle")
+        header.addWidget(self.title_lbl)
         header.addStretch()
 
-        self.queue_state_lbl = QLabel("Queue: Idle")
+        self.queue_state_lbl = QLabel()
         self.queue_state_lbl.setObjectName("MutedLabel")
         header.addWidget(self.queue_state_lbl)
         root.addLayout(header)
 
         # Toolbar
         toolbar = QHBoxLayout()
-        toolbar.addWidget(QLabel("Project:"))
+        self.project_lbl = QLabel()
+        toolbar.addWidget(self.project_lbl)
         self.project_filter_combo = QComboBox()
         self.project_filter_combo.setMinimumWidth(180)
         self.project_filter_combo.currentIndexChanged.connect(self.refresh_table)
         toolbar.addWidget(self.project_filter_combo)
 
-        toolbar.addWidget(QLabel("Status:"))
+        self.status_lbl = QLabel()
+        toolbar.addWidget(self.status_lbl)
         self.status_filter_combo = QComboBox()
-        self.status_filter_combo.addItem("All", None)
+        self.status_filter_combo.addItem(tr("monitor.all_statuses"), None)
         for st in JobStatus:
             self.status_filter_combo.addItem(st.value, st)
         self.status_filter_combo.currentIndexChanged.connect(self.refresh_table)
@@ -93,16 +97,16 @@ class GenerationMonitorWidget(QWidget):
 
         toolbar.addStretch()
 
-        self.start_btn = QPushButton("Start Queue")
+        self.start_btn = QPushButton()
         self.start_btn.setObjectName("PrimaryButton")
         self.start_btn.clicked.connect(self._start_queue)
-        self.pause_btn = QPushButton("Pause")
+        self.pause_btn = QPushButton()
         self.pause_btn.clicked.connect(self._pause_queue)
-        self.resume_btn = QPushButton("Resume")
+        self.resume_btn = QPushButton()
         self.resume_btn.clicked.connect(self._resume_queue)
-        self.open_folder_btn = QPushButton("Open Output Folder")
+        self.open_folder_btn = QPushButton()
         self.open_folder_btn.clicked.connect(self._open_output_folder)
-        self.refresh_btn = QPushButton("Refresh")
+        self.refresh_btn = QPushButton()
         self.refresh_btn.clicked.connect(self.refresh_table)
 
         for btn in (self.start_btn, self.pause_btn, self.resume_btn, self.open_folder_btn, self.refresh_btn):
@@ -111,9 +115,6 @@ class GenerationMonitorWidget(QWidget):
 
         # Monitor Table
         self.table = QTableWidget(0, 7)
-        self.table.setHorizontalHeaderLabels(
-            ["Scene", "Prompt", "Task ID", "Status", "Submitted", "Elapsed", "Action"]
-        )
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
@@ -131,18 +132,18 @@ class GenerationMonitorWidget(QWidget):
 
         # Bottom row action bar
         bottom = QHBoxLayout()
-        self.retry_btn = QPushButton("Retry Selected")
+        self.retry_btn = QPushButton()
         self.retry_btn.clicked.connect(self._retry_selected)
-        self.redownload_btn = QPushButton("Re-download Selected")
+        self.redownload_btn = QPushButton()
         self.redownload_btn.clicked.connect(self._redownload_selected)
-        self.reconcile_btn = QPushButton("Reconcile UNKNOWN")
+        self.reconcile_btn = QPushButton()
         self.reconcile_btn.clicked.connect(self._reconcile_selected)
-        self.reset_unknown_btn = QPushButton("Manual Reset UNKNOWN -> PENDING")
+        self.reset_unknown_btn = QPushButton()
         self.reset_unknown_btn.setObjectName("DangerButton")
         self.reset_unknown_btn.clicked.connect(self._reset_unknown_selected)
-        self.cancel_btn = QPushButton("Cancel Job")
+        self.cancel_btn = QPushButton()
         self.cancel_btn.clicked.connect(self._cancel_selected)
-        self.error_detail_btn = QPushButton("View Error Detail")
+        self.error_detail_btn = QPushButton()
         self.error_detail_btn.clicked.connect(self._view_error_detail)
 
         for btn in (
@@ -157,6 +158,38 @@ class GenerationMonitorWidget(QWidget):
         bottom.addStretch()
         root.addLayout(bottom)
 
+    def retranslate_ui(self) -> None:
+        self.title_lbl.setText(tr("monitor.title"))
+        self.project_lbl.setText(tr("monitor.project_lbl"))
+        self.status_lbl.setText(tr("monitor.status_lbl"))
+        if self.status_filter_combo.count() > 0:
+            self.status_filter_combo.setItemText(0, tr("monitor.all_statuses"))
+        if self.project_filter_combo.count() > 0 and self.project_filter_combo.itemData(0) is None:
+            self.project_filter_combo.setItemText(0, tr("monitor.all_projects"))
+        self.start_btn.setText(tr("monitor.start_queue"))
+        self.pause_btn.setText(tr("monitor.pause"))
+        self.resume_btn.setText(tr("monitor.resume"))
+        self.open_folder_btn.setText(tr("monitor.open_folder"))
+        self.refresh_btn.setText(tr("common.refresh"))
+        self.table.setHorizontalHeaderLabels(
+            [
+                tr("monitor.table.scene"),
+                tr("monitor.table.prompt"),
+                tr("monitor.table.task_id"),
+                tr("monitor.table.status"),
+                tr("monitor.table.submitted"),
+                tr("monitor.table.elapsed"),
+                tr("monitor.table.action"),
+            ]
+        )
+        self.retry_btn.setText(tr("monitor.retry"))
+        self.redownload_btn.setText(tr("monitor.redownload"))
+        self.reconcile_btn.setText(tr("monitor.reconcile"))
+        self.reset_unknown_btn.setText(tr("monitor.reset_unknown"))
+        self.cancel_btn.setText(tr("monitor.cancel_job"))
+        self.error_detail_btn.setText(tr("monitor.view_error"))
+        self.refresh_table()
+
     def select_project(self, project_id: int) -> None:
         self.refresh_filters_and_table(select_project_id=project_id)
 
@@ -166,7 +199,7 @@ class GenerationMonitorWidget(QWidget):
 
         self.project_filter_combo.blockSignals(True)
         self.project_filter_combo.clear()
-        self.project_filter_combo.addItem("All Projects", None)
+        self.project_filter_combo.addItem(tr("monitor.all_projects"), None)
         target_idx = 0
         for idx, proj in enumerate(projects, start=1):
             self.project_filter_combo.addItem(proj.name, proj.id)
@@ -217,21 +250,25 @@ class GenerationMonitorWidget(QWidget):
 
     def _update_queue_label(self) -> None:
         if self._scheduler.is_running:
-            state = "Paused" if self._scheduler.is_paused else f"Running (concurrency={self._scheduler.concurrency})"
+            state = (
+                tr("monitor.queue.paused")
+                if self._scheduler.is_paused
+                else tr("monitor.queue.running", concurrency=self._scheduler.concurrency)
+            )
         else:
-            state = "Idle"
-        self.queue_state_lbl.setText(f"Queue: {state}")
+            state = tr("monitor.queue.idle")
+        self.queue_state_lbl.setText(tr("monitor.queue_lbl", state=state))
 
     @staticmethod
     def _action_hint(job: GenerationJob) -> str:
         if job.status == JobStatus.FAILED:
-            return "Retry download" if job.resource_id else "Retry / Inspect error"
+            return tr("monitor.hint.retry_dl") if job.resource_id else tr("monitor.hint.retry_err")
         if job.status == JobStatus.UNKNOWN:
-            return "Reconcile required"
+            return tr("monitor.hint.reconcile")
         if job.status == JobStatus.VERIFIED:
-            return "Verified"
+            return tr("monitor.hint.verified")
         if job.status == JobStatus.PROCESSING:
-            return "Polling CLI"
+            return tr("monitor.hint.polling")
         return "-"
 
     def _selected_job(self) -> GenerationJob | None:
@@ -278,46 +315,53 @@ class GenerationMonitorWidget(QWidget):
                 self._generation_service.start_batch(job.project_id)
             self.refresh_table()
         except Exception as exc:
-            QMessageBox.warning(self, "Retry Failed", str(exc))
+            QMessageBox.warning(self, tr("monitor.dlg.retry_failed"), str(exc))
 
     def _redownload_selected(self) -> None:
         job = self._selected_job()
         if not job:
             return
         if not job.resource_id:
-            QMessageBox.information(self, "Re-download", "This job does not have a generated resourceId yet.")
+            QMessageBox.information(
+                self, tr("monitor.dlg.redownload_title"), tr("monitor.dlg.no_resource_id")
+            )
             return
         run_in_background(
             self,
             lambda: self._download_service.retry_download_sync(job.id),
             on_success=lambda _res: self.refresh_table(),
-            on_error=lambda err: QMessageBox.warning(self, "Download Failed", err),
+            on_error=lambda err: QMessageBox.warning(self, tr("monitor.dlg.download_failed"), err),
             active_workers=self._workers,
         )
 
     def _reconcile_selected(self) -> None:
         job = self._selected_job()
         if not job or job.status != JobStatus.UNKNOWN:
-            QMessageBox.information(self, "Reconcile", "Select an UNKNOWN job to reconcile.")
+            QMessageBox.information(
+                self,
+                tr("monitor.dlg.reconcile_title"),
+                tr("monitor.dlg.select_unknown_reconcile"),
+            )
             return
         run_in_background(
             self,
             lambda: self._recovery_service.reconcile_unknown_job(job.id),
             on_success=lambda _res: self.refresh_table(),
-            on_error=lambda err: QMessageBox.warning(self, "Reconcile Failed", err),
+            on_error=lambda err: QMessageBox.warning(self, tr("monitor.dlg.reconcile_failed"), err),
             active_workers=self._workers,
         )
 
     def _reset_unknown_selected(self) -> None:
         job = self._selected_job()
         if not job or job.status != JobStatus.UNKNOWN:
-            QMessageBox.information(self, "Reset UNKNOWN", "Select an UNKNOWN job first.")
+            QMessageBox.information(
+                self, tr("monitor.dlg.reset_title"), tr("monitor.dlg.select_unknown_first")
+            )
             return
         reply = QMessageBox.question(
             self,
-            "Confirm Manual Reset",
-            f"Have you verified on Dreamina Canvas that Scene {job.scene_number:03d} (task_id={job.task_id}) "
-            "did not run or needs a fresh submission?\nResetting clears task_id and sets status to PENDING.",
+            tr("monitor.dlg.confirm_reset_title"),
+            tr("monitor.dlg.confirm_reset_body", scene=job.scene_number, task_id=job.task_id),
         )
         if reply != QMessageBox.StandardButton.Yes:
             return
@@ -332,17 +376,22 @@ class GenerationMonitorWidget(QWidget):
             self._generation_service.cancel_job(job.id)
             self.refresh_table()
         except Exception as exc:
-            QMessageBox.warning(self, "Cancel Failed", str(exc))
+            QMessageBox.warning(self, tr("monitor.dlg.cancel_failed"), str(exc))
 
     def _view_error_detail(self) -> None:
         job = self._selected_job()
         if not job:
             return
-        msg = job.error_message or "No error recorded for this scene."
+        msg = job.error_message or tr("monitor.dlg.no_error")
         QMessageBox.information(
             self,
-            f"Scene {job.scene_number:03d} Details",
-            f"Status: {job.status.value}\nTask ID: {job.task_id or '-'}\n"
-            f"Node ID: {job.dreamina_node_id or '-'}\nResource ID: {job.resource_id or '-'}\n\n"
-            f"Detail:\n{msg}",
+            tr("monitor.dlg.details_title", scene=job.scene_number),
+            tr(
+                "monitor.dlg.details_body",
+                status=job.status.value,
+                task_id=job.task_id or "-",
+                node_id=job.dreamina_node_id or "-",
+                resource_id=job.resource_id or "-",
+                msg=msg,
+            ),
         )

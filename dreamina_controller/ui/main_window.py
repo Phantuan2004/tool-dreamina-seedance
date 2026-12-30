@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PyQt6.QtCore import QThread, QTimer
+from PyQt6.QtCore import QCoreApplication, QThread, QTimer
 from PyQt6.QtGui import QCloseEvent
 from PyQt6.QtWidgets import (
     QFrame,
@@ -20,6 +20,7 @@ from dreamina_controller.adapters.dreamina import DreaminaAdapter
 from dreamina_controller.core.config import AppConfig
 from dreamina_controller.core.database import Database
 from dreamina_controller.core.events import EventBus
+from dreamina_controller.core.i18n import set_language, tr
 from dreamina_controller.core.logger import shutdown_logging
 from dreamina_controller.repositories import AssetRepository, JobRepository, SettingsRepository
 from dreamina_controller.scheduler import JobScheduler
@@ -72,8 +73,10 @@ class MainWindow(QMainWindow):
         self._asset_repo = asset_repo
         self._settings_repo = settings_repo
         self._workers: list[QThread] = []
+        self._closing = False
+        set_language(self._config.language)
 
-        self.setWindowTitle("Dreamina Controller — Seedance Video Batch Manager")
+        self.setWindowTitle(tr("app.window_title"))
         self.resize(1240, 780)
         self.setMinimumSize(980, 640)
 
@@ -89,7 +92,13 @@ class MainWindow(QMainWindow):
         self._elapsed_timer.start()
 
         if auto_bootstrap:
-            QTimer.singleShot(50, self._bootstrap_async)
+            self._bootstrap_timer = QTimer(self)
+            self._bootstrap_timer.setSingleShot(True)
+            self._bootstrap_timer.setInterval(50)
+            self._bootstrap_timer.timeout.connect(self._bootstrap_async)
+            self._bootstrap_timer.start()
+        else:
+            self._bootstrap_timer = None
 
     def _build_ui(self) -> None:
         central = QWidget()
@@ -105,25 +114,25 @@ class MainWindow(QMainWindow):
         sb_layout.setContentsMargins(12, 18, 12, 16)
         sb_layout.setSpacing(6)
 
-        brand = QLabel("Dreamina Controller")
-        brand.setStyleSheet("font-size: 16px; font-weight: 700; color: #F4F6F8; padding: 4px 6px;")
-        sb_layout.addWidget(brand)
+        self.brand_lbl = QLabel(tr("app.brand"))
+        self.brand_lbl.setStyleSheet("font-size: 16px; font-weight: 700; color: #F4F6F8; padding: 4px 6px;")
+        sb_layout.addWidget(self.brand_lbl)
 
-        sub_brand = QLabel("AI Image & Video Studio")
-        sub_brand.setObjectName("MutedLabel")
-        sub_brand.setStyleSheet("color: #8B949E; font-size: 11px; padding: 0 6px 12px 6px;")
-        sb_layout.addWidget(sub_brand)
+        self.sub_brand_lbl = QLabel(tr("app.sub_brand"))
+        self.sub_brand_lbl.setObjectName("MutedLabel")
+        self.sub_brand_lbl.setStyleSheet("color: #8B949E; font-size: 11px; padding: 0 6px 12px 6px;")
+        sb_layout.addWidget(self.sub_brand_lbl)
 
         self.nav_buttons: list[QPushButton] = []
-        nav_labels = [
-            "Dashboard",
-            "Video Studio",
-            "Image Studio",
-            "Generation Monitor",
-            "Settings",
+        self._nav_keys = [
+            "nav.dashboard",
+            "nav.video_studio",
+            "nav.image_studio",
+            "nav.monitor",
+            "nav.settings",
         ]
-        for idx, label in enumerate(nav_labels):
-            btn = QPushButton(label)
+        for idx, key in enumerate(self._nav_keys):
+            btn = QPushButton(tr(key))
             btn.setObjectName("NavButton")
             btn.setProperty("active", "true" if idx == 0 else "false")
             btn.clicked.connect(lambda _checked=False, page=idx: self.switch_page(page))
@@ -131,7 +140,7 @@ class MainWindow(QMainWindow):
             self.nav_buttons.append(btn)
 
         sb_layout.addStretch()
-        self.sidebar_footer = QLabel("Ready")
+        self.sidebar_footer = QLabel(tr("app.ready"))
         self.sidebar_footer.setObjectName("MutedLabel")
         self.sidebar_footer.setWordWrap(True)
         sb_layout.addWidget(self.sidebar_footer)
@@ -185,6 +194,7 @@ class MainWindow(QMainWindow):
             settings_repo=self._settings_repo,
             on_settings_saved=self._on_settings_saved,
             on_auth_changed=self._on_auth_changed,
+            on_language_changed=self._on_language_changed,
         )
 
         self.stack.addWidget(self.dashboard_page)
@@ -195,7 +205,21 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.stack, stretch=1)
 
         self.setCentralWidget(central)
-        self.statusBar().showMessage("Ready")
+        self.statusBar().showMessage(tr("app.ready"))
+
+    def retranslate_ui(self) -> None:
+        self.setWindowTitle(tr("app.window_title"))
+        self.brand_lbl.setText(tr("app.brand"))
+        self.sub_brand_lbl.setText(tr("app.sub_brand"))
+        for btn, key in zip(self.nav_buttons, self._nav_keys):
+            btn.setText(tr(key))
+        self.sidebar_footer.setText(tr("app.ready"))
+        self.dashboard_page.retranslate_ui()
+        self.video_studio_page.retranslate_ui()
+        self.image_studio_page.retranslate_ui()
+        self.monitor_page.retranslate_ui()
+        self.settings_page.retranslate_ui()
+        self.statusBar().showMessage(tr("app.ready"))
 
     def switch_page(self, index: int) -> None:
         self.stack.setCurrentIndex(index)
@@ -215,28 +239,30 @@ class MainWindow(QMainWindow):
             self.settings_page._test_connection()
 
     def _bootstrap_async(self) -> None:
+        if self._closing:
+            return
         self.dashboard_page.refresh_all()
         self.video_studio_page.load_capabilities_async(refresh=False)
         self.image_studio_page.load_capabilities_async(refresh=False)
-        self.statusBar().showMessage("Running startup job recovery...")
+        self.statusBar().showMessage(tr("status.running_recovery"))
 
         def _done(report: RecoveryReport) -> None:
             summary_parts: list[str] = []
             if report.interrupted_submitting:
-                summary_parts.append(f"interrupted submitting: {report.interrupted_submitting}")
+                summary_parts.append(tr("status.recovery_interrupted", count=report.interrupted_submitting))
             if report.reconciled_processing:
-                summary_parts.append(f"resumed processing: {report.reconciled_processing}")
+                summary_parts.append(tr("status.recovery_resumed", count=report.reconciled_processing))
             if report.reconciled_completed:
-                summary_parts.append(f"completed: {report.reconciled_completed}")
+                summary_parts.append(tr("status.recovery_completed", count=report.reconciled_completed))
             if report.resumed_downloading:
-                summary_parts.append(f"resumed downloads: {report.resumed_downloading}")
+                summary_parts.append(tr("status.recovery_downloads", count=report.resumed_downloading))
             if report.unresolved_unknown:
-                summary_parts.append(f"UNKNOWN requiring attention: {report.unresolved_unknown}")
+                summary_parts.append(tr("status.recovery_unknown", count=report.unresolved_unknown))
 
             if summary_parts:
-                msg = "Startup recovery: " + ", ".join(summary_parts)
+                msg = tr("status.recovery_summary", summary=", ".join(summary_parts))
             else:
-                msg = "Startup recovery complete: no interrupted jobs."
+                msg = tr("status.recovery_none")
             self.statusBar().showMessage(msg)
             self.sidebar_footer.setText(msg)
             self.dashboard_page.refresh_metrics()
@@ -253,13 +279,12 @@ class MainWindow(QMainWindow):
             if report.unresolved_unknown > 0:
                 QMessageBox.warning(
                     self,
-                    "Manual Reconciliation Needed",
-                    f"{report.unresolved_unknown} job(s) remain in UNKNOWN state after startup recovery.\n"
-                    "Please inspect them in Generation Monitor before resetting.",
+                    tr("dialog.manual_reconcile.title"),
+                    tr("dialog.manual_reconcile.body", count=report.unresolved_unknown),
                 )
 
         def _fail(err: str) -> None:
-            self.statusBar().showMessage(f"Startup recovery failed: {err}")
+            self.statusBar().showMessage(tr("status.recovery_failed", err=err))
 
         run_in_background(
             self,
@@ -281,7 +306,7 @@ class MainWindow(QMainWindow):
     def _on_generation_started(self, project_id: int) -> None:
         self.monitor_page.select_project(project_id)
         self.switch_page(3)
-        self.statusBar().showMessage("Batch generation queue started.")
+        self.statusBar().showMessage(tr("status.batch_started"))
 
     def _on_projects_changed(self) -> None:
         self.dashboard_page.refresh_metrics()
@@ -294,19 +319,24 @@ class MainWindow(QMainWindow):
         self.video_studio_page.set_account_tier(tier, logged_in=status.logged_in)
         self.image_studio_page.set_account_tier(tier, logged_in=status.logged_in)
 
+    def _on_language_changed(self, _lang: str) -> None:
+        self.retranslate_ui()
+
     def _on_settings_saved(self) -> None:
         self.dashboard_page.refresh_connection_async()
         self.video_studio_page.load_capabilities_async(refresh=True)
         self.image_studio_page.load_capabilities_async(refresh=True)
-        self.statusBar().showMessage("Settings saved and applied.")
+        self.statusBar().showMessage(tr("status.settings_saved"))
 
     def _on_auth_changed(self) -> None:
         self.dashboard_page.refresh_connection_async()
         self.video_studio_page.load_capabilities_async(refresh=True)
         self.image_studio_page.load_capabilities_async(refresh=True)
-        self.statusBar().showMessage("Authentication status updated.")
+        self.statusBar().showMessage(tr("status.auth_updated"))
 
     def _on_bus_event(self, event_name: str, payload: dict) -> None:
+        if self._closing:
+            return
         if event_name == "job.state_changed":
             self.dashboard_page.refresh_metrics()
             self.video_studio_page.refresh_scenes_only()
@@ -314,17 +344,25 @@ class MainWindow(QMainWindow):
             self.monitor_page.refresh_table()
             scene = payload.get("scene_number")
             to_st = payload.get("to_status")
-            self.statusBar().showMessage(f"Scene {scene:03d} -> {to_st}" if scene else f"Job -> {to_st}")
+            self.statusBar().showMessage(
+                tr("status.scene_transition", scene=scene, status=to_st)
+                if scene
+                else tr("status.job_transition", status=to_st)
+            )
         elif event_name == "asset.verified":
             self.dashboard_page.refresh_metrics()
             self.video_studio_page.refresh_scenes_only()
             self.image_studio_page.refresh_scenes_only()
             self.monitor_page.refresh_table()
             self.statusBar().showMessage(
-                f"Verified Scene {payload.get('scene_number', 0):03d}: {payload.get('file_path', '')}"
+                tr(
+                    "status.asset_verified",
+                    scene=payload.get("scene_number", 0),
+                    path=payload.get("file_path", ""),
+                )
             )
         elif event_name == "scheduler.auth_required":
-            self.statusBar().showMessage(f"Auth required: {payload.get('message', '')}")
+            self.statusBar().showMessage(tr("status.auth_required", msg=payload.get("message", "")))
         elif event_name in ("scheduler.started", "scheduler.paused", "scheduler.resumed", "scheduler.stopped"):
             self.monitor_page.refresh_table()
 
@@ -333,7 +371,11 @@ class MainWindow(QMainWindow):
             self.monitor_page.refresh_table()
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
+        self._closing = True
+        if self._bootstrap_timer is not None:
+            self._bootstrap_timer.stop()
         self._elapsed_timer.stop()
+        self._event_bridge.close()
         self._generation_service.stop_scheduler(wait=True)
         all_workers = (
             list(self._workers)
@@ -345,7 +387,7 @@ class MainWindow(QMainWindow):
         )
         for worker in all_workers:
             worker.wait(5000)
-        self._event_bridge.close()
+        QCoreApplication.processEvents()
         self._db.close()
         shutdown_logging()
         super().closeEvent(event)

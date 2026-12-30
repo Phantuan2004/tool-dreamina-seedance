@@ -26,6 +26,7 @@ from dreamina_controller.adapters.dreamina import (
     DreaminaAdapter,
     DreaminaCliError,
 )
+from dreamina_controller.core.i18n import tr
 from dreamina_controller.ui.async_worker import run_in_background
 
 
@@ -59,7 +60,7 @@ class _AuthWaitThread(QThread):
         while not self._cancel_event.is_set():
             remaining = int(deadline - time.monotonic())
             if remaining <= 0:
-                self.failed.emit("Sign-in timed out after 5 minutes. Please try again.")
+                self.failed.emit(tr("auth.timeout"))
                 return
             wait_sec = min(self._chunk_seconds, remaining)
             try:
@@ -68,7 +69,7 @@ class _AuthWaitThread(QThread):
                 if self._cancel_event.is_set():
                     return
                 if exc.error_code == 40014:
-                    self.failed.emit("Authorization link expired. Please click Sign In again.")
+                    self.failed.emit(tr("auth.expired"))
                     return
                 self.failed.emit(exc.message)
                 return
@@ -103,7 +104,7 @@ class AuthLoginDialog(QDialog):
         self._wait_thread: _AuthWaitThread | None = None
         self._auth_url: str = ""
 
-        self.setWindowTitle("Sign In to Dreamina CLI")
+        self.setWindowTitle(tr("auth.title"))
         self.setMinimumWidth(520)
         self._build_ui()
         QTimer.singleShot(20, self._begin_login)
@@ -113,11 +114,11 @@ class AuthLoginDialog(QDialog):
         layout.setContentsMargins(18, 18, 18, 18)
         layout.setSpacing(12)
 
-        title = QLabel("Dreamina Official Authorization")
+        title = QLabel(tr("auth.header"))
         title.setObjectName("SectionTitle")
         layout.addWidget(title)
 
-        self.status_lbl = QLabel("Starting official Dreamina sign-in flow...")
+        self.status_lbl = QLabel(tr("auth.starting"))
         self.status_lbl.setWordWrap(True)
         layout.addWidget(self.status_lbl)
 
@@ -134,10 +135,10 @@ class AuthLoginDialog(QDialog):
         self.url_edit = QLineEdit()
         self.url_edit.setReadOnly(True)
         self.url_edit.hide()
-        self.open_browser_btn = QPushButton("Open Authorization Page")
+        self.open_browser_btn = QPushButton(tr("auth.open_page"))
         self.open_browser_btn.clicked.connect(self._open_auth_page)
         self.open_browser_btn.hide()
-        self.copy_link_btn = QPushButton("Copy Link")
+        self.copy_link_btn = QPushButton(tr("auth.copy_link"))
         self.copy_link_btn.clicked.connect(self._copy_auth_link)
         self.copy_link_btn.hide()
 
@@ -148,7 +149,7 @@ class AuthLoginDialog(QDialog):
 
         btn_row = QHBoxLayout()
         btn_row.addStretch()
-        self.cancel_btn = QPushButton("Cancel")
+        self.cancel_btn = QPushButton(tr("common.cancel"))
         self.cancel_btn.clicked.connect(self.reject)
         btn_row.addWidget(self.cancel_btn)
         layout.addLayout(btn_row)
@@ -156,16 +157,16 @@ class AuthLoginDialog(QDialog):
     def _begin_login(self) -> None:
         def _done(res: AuthLoginResult) -> None:
             if res.status in ("logged_in", "reused"):
-                self.status_lbl.setText("Signed in to Dreamina CLI.")
+                self.status_lbl.setText(tr("auth.signed_in"))
                 self.accept()
                 return
             if res.status == "authorization_required" and res.challenge is not None:
                 self._show_challenge_and_wait(res.challenge)
                 return
-            self.status_lbl.setText(f"Unexpected auth login response: {res.status or 'unknown'}")
+            self.status_lbl.setText(tr("auth.unexpected", status=res.status or "unknown"))
 
         def _fail(err: str) -> None:
-            self.status_lbl.setText(f"Sign-in failed: {err}")
+            self.status_lbl.setText(tr("auth.failed", err=err))
             self.status_lbl.setStyleSheet("color: #F85149;")
 
         run_in_background(
@@ -178,12 +179,9 @@ class AuthLoginDialog(QDialog):
 
     def _show_challenge_and_wait(self, challenge: AuthChallenge) -> None:
         self._auth_url = challenge.verification_uri_complete or challenge.verification_uri
-        self.status_lbl.setText(
-            "Your browser should open the Dreamina authorization page automatically.\n"
-            "Verify the code below matches the page and confirm sign-in (waiting up to 5 minutes):"
-        )
+        self.status_lbl.setText(tr("auth.challenge_hint"))
         if challenge.user_code:
-            self.code_lbl.setText(f"User Code: {challenge.user_code}")
+            self.code_lbl.setText(tr("auth.user_code", code=challenge.user_code))
             self.code_lbl.show()
         if self._auth_url:
             self.url_edit.setText(self._auth_url)
@@ -203,7 +201,7 @@ class AuthLoginDialog(QDialog):
         self._wait_thread.start()
 
     def _on_authenticated(self) -> None:
-        self.status_lbl.setText("Authorization complete!")
+        self.status_lbl.setText(tr("auth.complete"))
         self.accept()
 
     def _on_wait_failed(self, err: str) -> None:
@@ -229,7 +227,7 @@ class AuthLoginDialog(QDialog):
 
     def reject(self) -> None:
         self.cancel_btn.setEnabled(False)
-        self.status_lbl.setText("Cancelling...")
+        self.status_lbl.setText(tr("auth.cancelling"))
         self._stop_threads()
         super().reject()
 
@@ -267,9 +265,8 @@ def run_logout_flow(
     """Confirm sign-out with user and run `dreamina-canvas auth logout` off the UI thread."""
     reply = QMessageBox.question(
         parent,
-        "Sign Out of Dreamina CLI",
-        "Sign out of the current Dreamina CLI profile?\n"
-        "You will need to sign in again before submitting or polling jobs.",
+        tr("auth.logout_title"),
+        tr("auth.logout_confirm"),
     )
     if reply != QMessageBox.StandardButton.Yes:
         return
@@ -279,7 +276,7 @@ def run_logout_flow(
             on_logged_out()
 
     def _fail(err: str) -> None:
-        QMessageBox.warning(parent, "Sign Out Failed", err)
+        QMessageBox.warning(parent, tr("auth.logout_failed"), err)
 
     run_in_background(
         parent,

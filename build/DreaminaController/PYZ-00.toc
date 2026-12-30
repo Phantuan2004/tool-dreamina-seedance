@@ -192,6 +192,10 @@
    'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
    'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\core\\events.py',
    'PYMODULE'),
+  ('dreamina_controller.core.i18n',
+   'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
+   'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\core\\i18n.py',
+   'PYMODULE'),
   ('dreamina_controller.core.logger',
    'C:\\Users\\Tuan Izi\\OneDrive\\Máy '
    'tính\\Code\\tool-dreamina-seedance\\dreamina_controller\\core\\logger.py',

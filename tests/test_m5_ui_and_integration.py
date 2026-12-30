@@ -30,6 +30,7 @@ from dreamina_controller.adapters.dreamina import (
 )
 from dreamina_controller.app import build_application_context
 from dreamina_controller.core.config import AppConfig
+from dreamina_controller.core.i18n import set_language
 from dreamina_controller.core.logger import shutdown_logging
 from dreamina_controller.models import JobStatus
 from dreamina_controller.services import PromptImportItem
@@ -211,6 +212,7 @@ class TestMilestone5UIAndIntegration(unittest.TestCase):
         )
 
     def tearDown(self) -> None:
+        set_language("en")
         shutdown_logging()
         self.tmp_dir.cleanup()
 
@@ -309,6 +311,14 @@ class TestMilestone5UIAndIntegration(unittest.TestCase):
         with patch.object(QMessageBox, "information"):
             window.settings_page.save_settings()
 
+        _pump_events_until(
+            self.app,
+            lambda: not window._workers
+            and not window.dashboard_page._workers
+            and not window.video_studio_page._workers
+            and not window.image_studio_page._workers
+            and not window.settings_page._workers,
+        )
         window.close()
         window.deleteLater()
         self.app.processEvents()
@@ -375,14 +385,16 @@ class TestMilestone5UIAndIntegration(unittest.TestCase):
             )
             _pump_events_until(
                 self.app,
-                lambda: ctx["job_repo"].get_by_id(job.id).status == JobStatus.VERIFIED,  # type: ignore[union-attr]
+                lambda: ctx["job_repo"].get_by_id(job.id).status == JobStatus.VERIFIED  # type: ignore[union-attr]
+                and not window._workers
+                and not window.dashboard_page._workers
+                and not window.video_studio_page._workers
+                and not window.image_studio_page._workers,
                 timeout=6.0,
             )
             window.close()
             window.deleteLater()
             self.app.processEvents()
-        window.deleteLater()
-        self.app.processEvents()
 
         # Critical rule: submit_video_job was NEVER called again for the recovered job!
         self.adapter.submit_video_job.assert_not_called()
@@ -690,6 +702,98 @@ class TestMilestone5UIAndIntegration(unittest.TestCase):
         finally:
             window.close()
             window.deleteLater()
+            self.app.processEvents()
+
+    def test_language_switch_to_vietnamese_and_persistence(self) -> None:
+        ctx = build_application_context(self.config, adapter=self.adapter)
+        window = MainWindow(
+            config=ctx["config"],
+            db=ctx["db"],
+            event_bus=ctx["event_bus"],
+            adapter=ctx["adapter"],
+            project_service=ctx["project_service"],
+            generation_service=ctx["generation_service"],
+            download_service=ctx["download_service"],
+            recovery_service=ctx["recovery_service"],
+            scheduler=ctx["scheduler"],
+            job_repo=ctx["job_repo"],
+            asset_repo=ctx["asset_repo"],
+            settings_repo=ctx["settings_repo"],
+            auto_bootstrap=True,
+        )
+        try:
+            _pump_events_until(
+                self.app,
+                lambda: "Connected" in window.dashboard_page.cli_status_lbl.text()
+                and window.video_studio_page.model_combo.count() > 0,
+            )
+            self.assertEqual(window.nav_buttons[0].text(), "Dashboard")
+
+            # Switch to Settings -> select Tiếng Việt -> Save Settings
+            window.switch_page(4)
+            vi_idx = window.settings_page.language_combo.findData("vi")
+            self.assertGreaterEqual(vi_idx, 0)
+            window.settings_page.language_combo.setCurrentIndex(vi_idx)
+            with patch.object(QMessageBox, "information"):
+                window.settings_page.save_settings()
+            _pump_events_until(
+                self.app,
+                lambda: "Đã kết nối" in window.dashboard_page.cli_status_lbl.text()
+                and not window._workers
+                and not window.dashboard_page._workers
+                and not window.video_studio_page._workers
+                and not window.image_studio_page._workers
+                and not window.settings_page._workers,
+            )
+
+            # Live UI retranslation across all screens
+            self.assertEqual(window.nav_buttons[0].text(), "Tổng quan")
+            self.assertEqual(window.nav_buttons[1].text(), "Tạo Video")
+            self.assertEqual(window.nav_buttons[2].text(), "Tạo Ảnh")
+            self.assertEqual(window.nav_buttons[3].text(), "Theo dõi tác vụ")
+            self.assertEqual(window.nav_buttons[4].text(), "Cài đặt")
+            self.assertEqual(window.dashboard_page.auth_status_lbl.text(), "Đã đăng nhập")
+            self.assertEqual(window.video_studio_page.start_gen_btn.text(), "Bắt đầu tạo hàng loạt")
+            self.assertEqual(window.image_studio_page.title_lbl.text(), "Tạo Ảnh")
+            self.assertEqual(window.monitor_page.start_btn.text(), "Chạy hàng đợi")
+            self.assertEqual(window.settings_page.save_btn.text(), "Lưu cài đặt")
+        finally:
+            window.close()
+            window.deleteLater()
+            self.app.processEvents()
+
+        # Re-open against same SQLite DB -> starts directly in Vietnamese
+        set_language("en")
+        ctx2 = build_application_context(
+            AppConfig(
+                app_data_dir=self.root / "appdata",
+                db_path=self.root / "appdata" / "test.db",
+                log_dir=self.root / "appdata" / "logs",
+            ),
+            adapter=self.adapter,
+        )
+        self.assertEqual(ctx2["config"].language, "vi")
+        window2 = MainWindow(
+            config=ctx2["config"],
+            db=ctx2["db"],
+            event_bus=ctx2["event_bus"],
+            adapter=ctx2["adapter"],
+            project_service=ctx2["project_service"],
+            generation_service=ctx2["generation_service"],
+            download_service=ctx2["download_service"],
+            recovery_service=ctx2["recovery_service"],
+            scheduler=ctx2["scheduler"],
+            job_repo=ctx2["job_repo"],
+            asset_repo=ctx2["asset_repo"],
+            settings_repo=ctx2["settings_repo"],
+            auto_bootstrap=False,
+        )
+        try:
+            self.assertEqual(window2.nav_buttons[4].text(), "Cài đặt")
+            self.assertEqual(window2.settings_page.language_combo.currentData(), "vi")
+        finally:
+            window2.close()
+            window2.deleteLater()
             self.app.processEvents()
 
 

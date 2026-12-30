@@ -9,7 +9,14 @@ from pathlib import Path
 from PyQt6.QtWidgets import QApplication
 
 from dreamina_controller.adapters.dreamina import DreaminaAdapter
-from dreamina_controller.core import AppConfig, Database, EventBus, configure_logging
+from dreamina_controller.core import (
+    AppConfig,
+    Database,
+    EventBus,
+    configure_logging,
+    normalize_language,
+    set_language,
+)
 from dreamina_controller.repositories import (
     AssetRepository,
     JobRepository,
@@ -61,6 +68,11 @@ def build_application_context(
         logging.getLogger("dreamina_controller").setLevel(
             getattr(logging, saved["log_level"], logging.INFO)
         )
+    if saved.get("language"):
+        cfg.language = normalize_language(saved["language"])
+    else:
+        cfg.language = normalize_language(cfg.language)
+    set_language(cfg.language)
 
     event_bus = EventBus()
     dreamina_adapter = adapter or DreaminaAdapter(

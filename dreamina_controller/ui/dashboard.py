@@ -18,6 +18,7 @@ from PyQt6.QtWidgets import (
 )
 
 from dreamina_controller.adapters.dreamina import ConnectionStatus, DreaminaAdapter
+from dreamina_controller.core.i18n import tr
 from dreamina_controller.repositories import AssetRepository
 from dreamina_controller.services import ProjectService
 from dreamina_controller.ui.async_worker import run_in_background
@@ -47,8 +48,10 @@ class DashboardWidget(QWidget):
         self._on_connection_updated = on_connection_updated
         self._workers: list[QThread] = []
         self._checking_connection = False
+        self._last_status: ConnectionStatus | None = None
 
         self._build_ui()
+        self.retranslate_ui()
 
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
@@ -56,23 +59,23 @@ class DashboardWidget(QWidget):
         root.setSpacing(16)
 
         header = QHBoxLayout()
-        title = QLabel("Dashboard")
-        title.setObjectName("PageTitle")
-        header.addWidget(title)
+        self.title_lbl = QLabel()
+        self.title_lbl.setObjectName("PageTitle")
+        header.addWidget(self.title_lbl)
         header.addStretch()
 
-        self.login_btn = QPushButton("Sign In")
+        self.login_btn = QPushButton()
         self.login_btn.setObjectName("PrimaryButton")
         self.login_btn.setEnabled(False)
         self.login_btn.clicked.connect(self._handle_login)
         header.addWidget(self.login_btn)
 
-        self.logout_btn = QPushButton("Sign Out")
+        self.logout_btn = QPushButton()
         self.logout_btn.setEnabled(False)
         self.logout_btn.clicked.connect(self._handle_logout)
         header.addWidget(self.logout_btn)
 
-        self.refresh_btn = QPushButton("Refresh Status")
+        self.refresh_btn = QPushButton()
         self.refresh_btn.clicked.connect(self.refresh_all)
         header.addWidget(self.refresh_btn)
         root.addLayout(header)
@@ -85,10 +88,15 @@ class DashboardWidget(QWidget):
         conn_layout.setHorizontalSpacing(24)
         conn_layout.setVerticalSpacing(8)
 
-        self.cli_status_lbl = QLabel("Checking Dreamina CLI...")
+        self.cli_conn_hdr = QLabel()
+        self.auth_hdr = QLabel()
+        self.exec_ver_hdr = QLabel()
+        self.account_hdr = QLabel()
+
+        self.cli_status_lbl = QLabel()
         self.cli_path_lbl = QLabel("-")
         self.cli_path_lbl.setObjectName("MutedLabel")
-        self.auth_status_lbl = QLabel("Checking...")
+        self.auth_status_lbl = QLabel()
         self.account_detail_lbl = QLabel("-")
         self.account_detail_lbl.setObjectName("MutedLabel")
         self.error_banner_lbl = QLabel("")
@@ -96,14 +104,14 @@ class DashboardWidget(QWidget):
         self.error_banner_lbl.setStyleSheet("color: #F85149;")
         self.error_banner_lbl.hide()
 
-        conn_layout.addWidget(QLabel("<b>Dreamina CLI Connection:</b>"), 0, 0)
+        conn_layout.addWidget(self.cli_conn_hdr, 0, 0)
         conn_layout.addWidget(self.cli_status_lbl, 0, 1)
-        conn_layout.addWidget(QLabel("<b>Authentication Status:</b>"), 0, 2)
+        conn_layout.addWidget(self.auth_hdr, 0, 2)
         conn_layout.addWidget(self.auth_status_lbl, 0, 3)
 
-        conn_layout.addWidget(QLabel("<b>Executable / Version:</b>"), 1, 0)
+        conn_layout.addWidget(self.exec_ver_hdr, 1, 0)
         conn_layout.addWidget(self.cli_path_lbl, 1, 1)
-        conn_layout.addWidget(QLabel("<b>Account / Credits:</b>"), 1, 2)
+        conn_layout.addWidget(self.account_hdr, 1, 2)
         conn_layout.addWidget(self.account_detail_lbl, 1, 3)
 
         conn_layout.addWidget(self.error_banner_lbl, 2, 0, 1, 4)
@@ -115,21 +123,22 @@ class DashboardWidget(QWidget):
         metrics_grid = QGridLayout()
         metrics_grid.setSpacing(12)
         self._metric_labels: dict[str, QLabel] = {}
+        self._metric_title_labels: dict[str, tuple[QLabel, str]] = {}
         cards = [
-            ("projects", "Total Projects", "#EAECEF"),
-            ("total_scenes", "Total Scenes", "#EAECEF"),
-            ("completed", "Completed", "#56D364"),
-            ("processing", "Processing", "#58A6FF"),
-            ("pending", "Pending", "#9AA0A6"),
-            ("failed", "Failed / Unknown", "#F85149"),
-            ("downloaded", "Downloaded (Verified)", "#3FB950"),
+            ("projects", "dashboard.metric.projects", "#EAECEF"),
+            ("total_scenes", "dashboard.metric.total_scenes", "#EAECEF"),
+            ("completed", "dashboard.metric.completed", "#56D364"),
+            ("processing", "dashboard.metric.processing", "#58A6FF"),
+            ("pending", "dashboard.metric.pending", "#9AA0A6"),
+            ("failed", "dashboard.metric.failed", "#F85149"),
+            ("downloaded", "dashboard.metric.downloaded", "#3FB950"),
         ]
-        for idx, (key, label_text, color) in enumerate(cards):
+        for idx, (key, i18n_key, color) in enumerate(cards):
             card = QFrame()
             card.setObjectName("Card")
             card_layout = QVBoxLayout(card)
             card_layout.setContentsMargins(14, 12, 14, 12)
-            lbl_name = QLabel(label_text)
+            lbl_name = QLabel()
             lbl_name.setObjectName("MutedLabel")
             lbl_val = QLabel("0")
             lbl_val.setObjectName("MetricValue")
@@ -137,6 +146,7 @@ class DashboardWidget(QWidget):
             card_layout.addWidget(lbl_name)
             card_layout.addWidget(lbl_val)
             self._metric_labels[key] = lbl_val
+            self._metric_title_labels[key] = (lbl_name, i18n_key)
             metrics_grid.addWidget(card, idx // 4, idx % 4)
         root.addLayout(metrics_grid)
 
@@ -145,18 +155,39 @@ class DashboardWidget(QWidget):
         projects_card.setObjectName("Card")
         proj_layout = QVBoxLayout(projects_card)
         proj_layout.setContentsMargins(16, 14, 16, 14)
-        proj_title = QLabel("Projects")
-        proj_title.setObjectName("SectionTitle")
-        proj_layout.addWidget(proj_title)
+        self.proj_title_lbl = QLabel()
+        self.proj_title_lbl.setObjectName("SectionTitle")
+        proj_layout.addWidget(self.proj_title_lbl)
 
         self.projects_list = QListWidget()
         self.projects_list.itemDoubleClicked.connect(self._handle_project_double_click)
         proj_layout.addWidget(self.projects_list)
 
-        hint = QLabel("Double-click a project to open it in Project Editor.")
-        hint.setObjectName("MutedLabel")
-        proj_layout.addWidget(hint)
+        self.proj_hint_lbl = QLabel()
+        self.proj_hint_lbl.setObjectName("MutedLabel")
+        proj_layout.addWidget(self.proj_hint_lbl)
         root.addWidget(projects_card, stretch=1)
+
+    def retranslate_ui(self) -> None:
+        self.title_lbl.setText(tr("dashboard.title"))
+        self.login_btn.setText(tr("common.sign_in"))
+        self.logout_btn.setText(tr("common.sign_out"))
+        self.refresh_btn.setText(tr("dashboard.refresh_status"))
+        self.cli_conn_hdr.setText(tr("dashboard.cli_connection_lbl"))
+        self.auth_hdr.setText(tr("dashboard.auth_status_lbl"))
+        self.exec_ver_hdr.setText(tr("dashboard.exec_version_lbl"))
+        self.account_hdr.setText(tr("dashboard.account_credits_lbl"))
+        for lbl_name, i18n_key in self._metric_title_labels.values():
+            lbl_name.setText(tr(i18n_key))
+        self.proj_title_lbl.setText(tr("dashboard.projects_title"))
+        self.proj_hint_lbl.setText(tr("dashboard.projects_hint"))
+
+        if self._last_status is not None:
+            self._apply_connection_status(self._last_status)
+        else:
+            self.cli_status_lbl.setText(tr("dashboard.checking_cli"))
+            self.auth_status_lbl.setText(tr("common.checking"))
+        self.refresh_metrics()
 
     def refresh_all(self) -> None:
         self.refresh_metrics()
@@ -179,10 +210,18 @@ class DashboardWidget(QWidget):
         self.projects_list.clear()
         for proj in projects:
             p_stats = self._project_service.get_project_stats(proj.id)
-            kind_tag = "Image" if proj.media_type == "image" else "Video"
+            kind_tag = tr("dashboard.kind.image") if proj.media_type == "image" else tr("dashboard.kind.video")
             item = QListWidgetItem(
-                f"[{kind_tag}] {proj.name}   —   {p_stats.total} scenes "
-                f"(Verified: {p_stats.verified}, Processing: {p_stats.processing}, Failed: {p_stats.failed})   |   {proj.output_dir}"
+                tr(
+                    "dashboard.project_item",
+                    kind=kind_tag,
+                    name=proj.name,
+                    total=p_stats.total,
+                    verified=p_stats.verified,
+                    processing=p_stats.processing,
+                    failed=p_stats.failed,
+                    output_dir=proj.output_dir,
+                )
             )
             item.setData(Qt.ItemDataRole.UserRole, proj.id)
             self.projects_list.addItem(item)
@@ -193,17 +232,18 @@ class DashboardWidget(QWidget):
             return
         self._checking_connection = True
         self.refresh_btn.setEnabled(False)
-        self.cli_status_lbl.setText("Checking...")
+        self.cli_status_lbl.setText(tr("common.checking"))
 
         def _done(status: ConnectionStatus) -> None:
             self._checking_connection = False
             self.refresh_btn.setEnabled(True)
+            self._last_status = status
             self._apply_connection_status(status)
 
         def _fail(err: str) -> None:
             self._checking_connection = False
             self.refresh_btn.setEnabled(True)
-            self.cli_status_lbl.setText("Error")
+            self.cli_status_lbl.setText(tr("common.error"))
             self.cli_status_lbl.setStyleSheet("color: #F85149; font-weight: 600;")
             self.error_banner_lbl.setText(err)
             self.error_banner_lbl.show()
@@ -219,31 +259,39 @@ class DashboardWidget(QWidget):
     def _apply_connection_status(self, status: ConnectionStatus) -> None:
         if status.cli_found:
             ver = status.version_info.version if status.version_info else "?"
-            seedance_txt = "Seedance ready" if status.seedance_available else "Seedance unverified"
-            self.cli_status_lbl.setText(f"Connected ({seedance_txt})")
+            seedance_txt = (
+                tr("dashboard.seedance_ready")
+                if status.seedance_available
+                else tr("dashboard.seedance_unverified")
+            )
+            self.cli_status_lbl.setText(tr("dashboard.connected", seedance=seedance_txt))
             self.cli_status_lbl.setStyleSheet("color: #3FB950; font-weight: 600;")
             self.cli_path_lbl.setText(f"{status.executable_path}  (v{ver})")
         else:
-            self.cli_status_lbl.setText("CLI Not Found")
+            self.cli_status_lbl.setText(tr("dashboard.cli_not_found"))
             self.cli_status_lbl.setStyleSheet("color: #F85149; font-weight: 600;")
-            self.cli_path_lbl.setText("Not installed / path not configured")
+            self.cli_path_lbl.setText(tr("dashboard.cli_not_configured"))
 
         if status.logged_in:
-            self.auth_status_lbl.setText("Authenticated")
+            self.auth_status_lbl.setText(tr("dashboard.authenticated"))
             self.auth_status_lbl.setStyleSheet("color: #3FB950; font-weight: 600;")
             if status.account_info:
                 credits_txt = status.account_info.available_credits or "?"
                 vip_txt = status.account_info.vip_level or ("VIP" if status.account_info.is_vip else "Free")
                 self.account_detail_lbl.setText(
-                    f"{status.account_info.display_name or status.account_info.user_id} | "
-                    f"Credits: {credits_txt} | Tier: {vip_txt}"
+                    tr(
+                        "dashboard.account_detail",
+                        user=status.account_info.display_name or status.account_info.user_id,
+                        credits=credits_txt,
+                        tier=vip_txt,
+                    )
                 )
             else:
-                self.account_detail_lbl.setText("Signed in")
+                self.account_detail_lbl.setText(tr("dashboard.signed_in"))
         else:
-            self.auth_status_lbl.setText("Not Signed In")
+            self.auth_status_lbl.setText(tr("dashboard.not_signed_in"))
             self.auth_status_lbl.setStyleSheet("color: #D29922; font-weight: 600;")
-            self.account_detail_lbl.setText("Click 'Sign In' to authorize Dreamina CLI")
+            self.account_detail_lbl.setText(tr("dashboard.click_sign_in"))
 
         self.login_btn.setEnabled(status.cli_found and not status.logged_in)
         self.logout_btn.setEnabled(status.cli_found and status.logged_in)
