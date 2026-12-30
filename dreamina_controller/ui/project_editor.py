@@ -8,7 +8,10 @@ from typing import Callable
 from PyQt6.QtCore import Qt, QThread, QUrl
 from PyQt6.QtGui import QColor, QDesktopServices
 from PyQt6.QtWidgets import (
+    QCheckBox,
     QComboBox,
+    QDialog,
+    QDialogButtonBox,
     QFileDialog,
     QFormLayout,
     QFrame,
@@ -19,9 +22,12 @@ from PyQt6.QtWidgets import (
     QLabel,
     QLineEdit,
     QListWidget,
+    QListWidgetItem,
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
+    QRadioButton,
+    QScrollArea,
     QSpinBox,
     QSplitter,
     QTableWidget,
@@ -32,11 +38,156 @@ from PyQt6.QtWidgets import (
 
 from dreamina_controller.adapters.dreamina import DreaminaAdapter, VideoModelSpec
 from dreamina_controller.core.config import AppConfig
-from dreamina_controller.models import GenerationJob, GenerationSettings, JobStatus, Project
+from dreamina_controller.models import (
+    GenerationJob,
+    GenerationSettings,
+    JobStatus,
+    Project,
+    compose_reference_images,
+)
 from dreamina_controller.repositories import AssetRepository
-from dreamina_controller.services import GenerationService, ProjectService, PromptImportItem
+from dreamina_controller.services import (
+    GenerationService,
+    ProjectService,
+    PromptImportItem,
+    ReferenceAssignmentResult,
+)
 from dreamina_controller.ui.async_worker import run_in_background
 from dreamina_controller.ui.theme import format_prompt_preview, status_color
+
+
+class AutoMatchReferencesDialog(QDialog):
+    """Dialog to assign ordered images (from Image Studio project or folder) by scene number."""
+
+    def __init__(
+        self,
+        *,
+        image_projects: list[Project],
+        current_mode: str,
+        supports_m2v: bool,
+        shared_count: int,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Auto-Match Reference Images by Scene #")
+        self.setMinimumWidth(480)
+
+        layout = QVBoxLayout(self)
+        layout.setSpacing(12)
+
+        intro = QLabel(
+            "Match generated scene images (e.g. scene_001.png -> Scene 001) to PENDING scenes, "
+            "while keeping your Shared References (characters/backgrounds) attached to every scene."
+        )
+        intro.setWordWrap(True)
+        intro.setObjectName("MutedLabel")
+        layout.addWidget(intro)
+
+        # Source selector
+        src_group = QGroupBox("Image Source")
+        src_layout = QVBoxLayout(src_group)
+        self.from_project_radio = QRadioButton("From Image Studio Project (Recommended)")
+        self.project_combo = QComboBox()
+        for proj in image_projects:
+            self.project_combo.addItem(f"{proj.name}  ({proj.output_dir})", proj.id)
+        if not image_projects:
+            self.project_combo.addItem("No Image Studio projects found", None)
+            self.from_project_radio.setEnabled(False)
+
+        self.from_folder_radio = QRadioButton("From Image Folder on Disk")
+        folder_row = QHBoxLayout()
+        self.folder_edit = QLineEdit()
+        self.folder_edit.setPlaceholderText("Select folder containing scene_001.png, scene_002.png...")
+        self.browse_btn = QPushButton("Browse...")
+        self.browse_btn.clicked.connect(self._browse_folder)
+        folder_row.addWidget(self.folder_edit, stretch=1)
+        folder_row.addWidget(self.browse_btn)
+
+        if image_projects:
+            self.from_project_radio.setChecked(True)
+        else:
+            self.from_folder_radio.setChecked(True)
+
+        self.from_project_radio.toggled.connect(self._sync_enabled)
+        src_layout.addWidget(self.from_project_radio)
+        src_layout.addWidget(self.project_combo)
+        src_layout.addWidget(self.from_folder_radio)
+        src_layout.addLayout(folder_row)
+        layout.addWidget(src_group)
+
+        # Matching options
+        opt_group = QGroupBox("Matching & Order Options")
+        opt_layout = QVBoxLayout(opt_group)
+        self.match_mode_combo = QComboBox()
+        self.match_mode_combo.addItem("Match by Scene Number (scene_001 -> Scene 001)", "scene_number")
+        self.match_mode_combo.addItem("Sequential Order (1st image -> 1st scene, ...)", "sequential")
+        opt_layout.addWidget(QLabel("Matching Rule:"))
+        opt_layout.addWidget(self.match_mode_combo)
+
+        self.sync_shared_chk = QCheckBox(
+            f"Sync current Shared References ({shared_count} file(s)) to matched scenes"
+        )
+        self.sync_shared_chk.setChecked(shared_count > 0)
+        opt_layout.addWidget(self.sync_shared_chk)
+
+        self.include_failed_chk = QCheckBox("Also update FAILED / CANCELLED scenes")
+        self.include_failed_chk.setChecked(False)
+        opt_layout.addWidget(self.include_failed_chk)
+
+        self.switch_m2v_chk = QCheckBox("Switch PENDING scenes from 't2v' to 'm2v' (supports multi-image components)")
+        show_m2v_opt = current_mode == "t2v" and supports_m2v
+        self.switch_m2v_chk.setVisible(show_m2v_opt)
+        self.switch_m2v_chk.setChecked(show_m2v_opt)
+        opt_layout.addWidget(self.switch_m2v_chk)
+
+        layout.addWidget(opt_group)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.accepted.connect(self._accept_validated)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+        self._sync_enabled()
+
+    def _sync_enabled(self) -> None:
+        use_proj = self.from_project_radio.isChecked() and self.from_project_radio.isEnabled()
+        self.project_combo.setEnabled(use_proj)
+        self.folder_edit.setEnabled(not use_proj)
+        self.browse_btn.setEnabled(not use_proj)
+
+    def _browse_folder(self) -> None:
+        folder = QFileDialog.getExistingDirectory(self, "Select Scene Images Folder")
+        if folder:
+            self.folder_edit.setText(folder)
+
+    def _accept_validated(self) -> None:
+        if self.from_project_radio.isChecked():
+            if self.project_combo.currentData() is None:
+                QMessageBox.warning(self, "Missing Source", "Please select an Image Studio project.")
+                return
+        else:
+            if not self.folder_edit.text().strip():
+                QMessageBox.warning(self, "Missing Folder", "Please select an image folder.")
+                return
+        self.accept()
+
+    @property
+    def source_image_project_id(self) -> int | None:
+        if self.from_project_radio.isChecked():
+            val = self.project_combo.currentData()
+            return int(val) if val is not None else None
+        return None
+
+    @property
+    def source_folder(self) -> str | None:
+        if self.from_folder_radio.isChecked():
+            return self.folder_edit.text().strip() or None
+        return None
+
+    @property
+    def match_mode(self) -> str:
+        return str(self.match_mode_combo.currentData() or "scene_number")
 
 
 class ProjectEditorWidget(QWidget):
@@ -178,14 +329,22 @@ class ProjectEditorWidget(QWidget):
         # Right Panel: Prompt & Generation Configuration
         right_panel = QFrame()
         right_panel.setObjectName("Card")
-        right_panel.setMinimumWidth(340)
+        right_panel.setMinimumWidth(360)
         right_layout = QVBoxLayout(right_panel)
-        right_layout.setContentsMargins(14, 14, 14, 14)
-        right_layout.setSpacing(10)
+        right_layout.setContentsMargins(12, 12, 12, 12)
+        right_layout.setSpacing(8)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll_body = QWidget()
+        body_layout = QVBoxLayout(scroll_body)
+        body_layout.setContentsMargins(2, 2, 6, 2)
+        body_layout.setSpacing(10)
 
         self.editor_title_lbl = QLabel("Scene Editor")
         self.editor_title_lbl.setObjectName("SectionTitle")
-        right_layout.addWidget(self.editor_title_lbl)
+        body_layout.addWidget(self.editor_title_lbl)
 
         self.prompt_edit = QPlainTextEdit()
         prompt_hint = (
@@ -194,9 +353,9 @@ class ProjectEditorWidget(QWidget):
             else "Enter video prompt for the selected scene..."
         )
         self.prompt_edit.setPlaceholderText(prompt_hint)
-        self.prompt_edit.setMaximumHeight(110)
-        right_layout.addWidget(QLabel("Prompt:"))
-        right_layout.addWidget(self.prompt_edit)
+        self.prompt_edit.setMaximumHeight(96)
+        body_layout.addWidget(QLabel("Prompt:"))
+        body_layout.addWidget(self.prompt_edit)
 
         cfg_title = (
             "Image Generation Settings (from CLI)"
@@ -245,7 +404,7 @@ class ProjectEditorWidget(QWidget):
         form.addRow(self.duration_label, self.duration_spin)
         form.addRow(self.count_label, self.count_spin)
         form.addRow("Credit Ceiling:", self.credit_ceiling_spin)
-        right_layout.addWidget(cfg_group)
+        body_layout.addWidget(cfg_group)
 
         is_video = self._media_type == "video"
         self.duration_label.setVisible(is_video)
@@ -258,29 +417,63 @@ class ProjectEditorWidget(QWidget):
         self.cap_status_lbl = QLabel("Capabilities: loading from CLI...")
         self.cap_status_lbl.setObjectName("MutedLabel")
         self.cap_status_lbl.setWordWrap(True)
-        right_layout.addWidget(self.cap_status_lbl)
+        body_layout.addWidget(self.cap_status_lbl)
 
-        # Reference Images Box
-        ref_group = QGroupBox("Reference Images")
+        # Layered Reference Images Box: Shared (Characters/Bg) + Per-Scene (Ordered)
+        ref_group = QGroupBox("Reference Images (Shared + Per-Scene)")
         ref_layout = QVBoxLayout(ref_group)
+        ref_layout.setSpacing(6)
         self.ref_hint_lbl = QLabel("")
         self.ref_hint_lbl.setObjectName("MutedLabel")
         self.ref_hint_lbl.setWordWrap(True)
         ref_layout.addWidget(self.ref_hint_lbl)
 
+        shared_hdr = QLabel("Shared References (Character / Background — all scenes):")
+        shared_hdr.setStyleSheet("font-size: 11px; color: #C7CDD6;")
+        ref_layout.addWidget(shared_hdr)
+        self.shared_ref_list = QListWidget()
+        self.shared_ref_list.setMaximumHeight(58)
+        ref_layout.addWidget(self.shared_ref_list)
+
+        shared_btns = QHBoxLayout()
+        self.add_shared_ref_btn = QPushButton("Add Shared...")
+        self.add_shared_ref_btn.clicked.connect(self._add_shared_reference_image)
+        self.clear_shared_ref_btn = QPushButton("Clear Shared")
+        self.clear_shared_ref_btn.clicked.connect(self.shared_ref_list.clear)
+        shared_btns.addWidget(self.add_shared_ref_btn)
+        shared_btns.addWidget(self.clear_shared_ref_btn)
+        ref_layout.addLayout(shared_btns)
+
+        scene_hdr = QLabel("Per-Scene Image(s) (this scene / matched by Scene #):")
+        scene_hdr.setStyleSheet("font-size: 11px; color: #C7CDD6; margin-top: 4px;")
+        ref_layout.addWidget(scene_hdr)
         self.ref_list = QListWidget()
-        self.ref_list.setMaximumHeight(70)
+        self.ref_list.setMaximumHeight(58)
         ref_layout.addWidget(self.ref_list)
 
         ref_btns = QHBoxLayout()
-        self.add_ref_btn = QPushButton("Add Image...")
+        self.add_ref_btn = QPushButton("Add Scene Img...")
         self.add_ref_btn.clicked.connect(self._add_reference_image)
-        self.clear_ref_btn = QPushButton("Clear")
+        self.clear_ref_btn = QPushButton("Clear Scene")
         self.clear_ref_btn.clicked.connect(self.ref_list.clear)
         ref_btns.addWidget(self.add_ref_btn)
         ref_btns.addWidget(self.clear_ref_btn)
         ref_layout.addLayout(ref_btns)
-        right_layout.addWidget(ref_group)
+
+        self.auto_match_btn = QPushButton("Auto-Match Scene Images by Scene #...")
+        self.auto_match_btn.clicked.connect(self._open_auto_match_dialog)
+        ref_layout.addWidget(self.auto_match_btn)
+
+        self.scene_ref_first_chk = QCheckBox("Order: Put Scene image before Shared references")
+        self.scene_ref_first_chk.setToolTip(
+            "Unchecked: [Shared Refs] then [Scene Image]. Checked: [Scene Image] then [Shared Refs]."
+        )
+        ref_layout.addWidget(self.scene_ref_first_chk)
+        body_layout.addWidget(ref_group)
+        body_layout.addStretch()
+
+        scroll.setWidget(scroll_body)
+        right_layout.addWidget(scroll, stretch=1)
 
         edit_btns = QHBoxLayout()
         self.save_scene_btn = QPushButton("Save Scene")
@@ -290,8 +483,6 @@ class ProjectEditorWidget(QWidget):
         edit_btns.addWidget(self.save_scene_btn)
         edit_btns.addWidget(self.apply_all_btn)
         right_layout.addLayout(edit_btns)
-
-        right_layout.addStretch()
 
         self.start_gen_btn = QPushButton("Start Batch Generation")
         self.start_gen_btn.setObjectName("PrimaryButton")
@@ -415,13 +606,27 @@ class ProjectEditorWidget(QWidget):
             else:
                 cfg_summary = f"{s.mode} | {s.ratio} | {s.resolution} | {s.duration}s"
 
+            effective_refs = s.effective_reference_images()
+            if effective_refs:
+                if s.shared_reference_images or s.scene_reference_images:
+                    cfg_summary = (
+                        f"{cfg_summary} | refs:{len(s.shared_reference_images)}+"
+                        f"{len(s.scene_reference_images)}"
+                    )
+                else:
+                    cfg_summary = f"{cfg_summary} | refs:{len(effective_refs)}"
+
             prompt_item = QTableWidgetItem(format_prompt_preview(job.prompt))
             prompt_item.setToolTip(job.prompt)
+            cfg_item = QTableWidgetItem(cfg_summary)
+            if effective_refs:
+                tip_lines = self._format_refs_tooltip(s)
+                cfg_item.setToolTip(tip_lines)
             items = [
                 QTableWidgetItem(f"{job.scene_number:03d}"),
                 prompt_item,
                 QTableWidgetItem(job.model),
-                QTableWidgetItem(cfg_summary),
+                cfg_item,
                 QTableWidgetItem(job.status.value),
                 QTableWidgetItem(job.task_id or "-"),
                 QTableWidgetItem(out_name),
@@ -440,7 +645,9 @@ class ProjectEditorWidget(QWidget):
         else:
             self._selected_job_id = None
             self.prompt_edit.clear()
+            self.shared_ref_list.clear()
             self.ref_list.clear()
+            self.scene_ref_first_chk.setChecked(False)
 
     def _update_project_buttons_state(self) -> None:
         has_proj = self._current_project is not None
@@ -451,6 +658,7 @@ class ProjectEditorWidget(QWidget):
         self.add_scene_btn.setEnabled(has_proj)
         self.del_scene_btn.setEnabled(has_proj)
         self.start_gen_btn.setEnabled(has_proj)
+        self.auto_match_btn.setEnabled(has_proj)
         self.open_canvas_btn.setEnabled(
             bool(self._current_project and self._current_project.dreamina_web_url)
         )
@@ -477,9 +685,19 @@ class ProjectEditorWidget(QWidget):
             self._populate_mode_combo(job.model, settings.mode)
             self._populate_mode_constraints(job.model, settings.mode, settings)
             self.credit_ceiling_spin.setValue(settings.credit_ceiling or 0)
+            self.shared_ref_list.clear()
+            for ref in settings.shared_reference_images:
+                self._append_ref_item(self.shared_ref_list, ref)
+
             self.ref_list.clear()
-            for ref in settings.reference_images:
-                self.ref_list.addItem(ref)
+            scene_refs = (
+                settings.scene_reference_images
+                if (settings.shared_reference_images or settings.scene_reference_images)
+                else settings.reference_images
+            )
+            for ref in scene_refs:
+                self._append_ref_item(self.ref_list, ref)
+            self.scene_ref_first_chk.setChecked(bool(settings.scene_ref_first))
         finally:
             self._populating_controls = False
 
@@ -616,15 +834,21 @@ class ProjectEditorWidget(QWidget):
             default=(0 if mode_name in ("t2v", "t2i") else 2),
         )
         refs_allowed = max_refs > 0
+        self.add_shared_ref_btn.setEnabled(refs_allowed)
+        self.clear_shared_ref_btn.setEnabled(refs_allowed)
         self.add_ref_btn.setEnabled(refs_allowed)
         self.clear_ref_btn.setEnabled(refs_allowed)
+        self.scene_ref_first_chk.setEnabled(refs_allowed)
+        self.auto_match_btn.setEnabled(self._current_project is not None)
         if not refs_allowed:
             alt = "i2i" if self._media_type == "image" else "first_last_frame or m2v"
             self.ref_hint_lbl.setText(
                 f"Mode '{mode_name}' does not support reference images. Switch to {alt}."
             )
         else:
-            self.ref_hint_lbl.setText(f"Supports up to {max_refs} reference image(s) in '{mode_name}'.")
+            self.ref_hint_lbl.setText(
+                f"Mode '{mode_name}' accepts up to {max_refs} total image(s) (Shared + Scene)."
+            )
 
     @staticmethod
     def _select_or_insert_combo(
@@ -641,6 +865,55 @@ class ProjectEditorWidget(QWidget):
         combo.addItem(value, value)
         combo.setCurrentIndex(combo.count() - 1)
 
+    @staticmethod
+    def _append_ref_item(list_widget: QListWidget, file_path: str) -> None:
+        cleaned = str(file_path).strip()
+        if not cleaned:
+            return
+        name = Path(cleaned).name or cleaned
+        item = QListWidgetItem(name)
+        item.setData(Qt.ItemDataRole.UserRole, cleaned)
+        item.setToolTip(cleaned)
+        list_widget.addItem(item)
+
+    @staticmethod
+    def _list_ref_paths(list_widget: QListWidget) -> list[str]:
+        paths: list[str] = []
+        for i in range(list_widget.count()):
+            item = list_widget.item(i)
+            if item is None:
+                continue
+            val = str(item.data(Qt.ItemDataRole.UserRole) or item.text()).strip()
+            if val:
+                paths.append(val)
+        return paths
+
+    @staticmethod
+    def _format_refs_tooltip(settings: GenerationSettings) -> str:
+        lines: list[str] = []
+        shared_set = set(settings.shared_reference_images)
+        scene_set = set(settings.scene_reference_images)
+        for idx, path_str in enumerate(settings.effective_reference_images(), start=1):
+            tags: list[str] = []
+            if path_str in shared_set:
+                tags.append("Shared")
+            if path_str in scene_set:
+                tags.append("Scene")
+            prefix = f"[{'/'.join(tags)}] " if tags else ""
+            lines.append(f"{idx}. {prefix}{path_str}")
+        return "\n".join(lines)
+
+    def _current_max_refs(self, model_id: str | None = None, mode_name: str | None = None) -> int | None:
+        mid = model_id or str(self.model_combo.currentData() or self.model_combo.currentText() or "")
+        mode = mode_name or str(self.mode_combo.currentData() or self.mode_combo.currentText() or "")
+        spec = self._models_by_id.get(mid)
+        if not spec:
+            return None
+        mode_specs = spec.matching_modes(mode)
+        if not mode_specs:
+            return None
+        return max(m.references.max_total for m in mode_specs)
+
     def _current_editor_settings(self) -> tuple[str, GenerationSettings]:
         fallback_model = "seedream_5.5" if self._media_type == "image" else "seedance_2.0_fast"
         fallback_mode = "t2i" if self._media_type == "image" else "t2v"
@@ -649,7 +922,15 @@ class ProjectEditorWidget(QWidget):
 
         model_id = str(self.model_combo.currentData() or self.model_combo.currentText() or fallback_model)
         mode = str(self.mode_combo.currentData() or self.mode_combo.currentText() or fallback_mode)
-        refs = [self.ref_list.item(i).text() for i in range(self.ref_list.count())] if self.add_ref_btn.isEnabled() else []
+        refs_allowed = self.add_ref_btn.isEnabled()
+        shared_refs = self._list_ref_paths(self.shared_ref_list) if refs_allowed else []
+        scene_refs = self._list_ref_paths(self.ref_list) if refs_allowed else []
+        scene_first = self.scene_ref_first_chk.isChecked() if refs_allowed else False
+        combined_refs = compose_reference_images(
+            shared_refs,
+            scene_refs,
+            scene_ref_first=scene_first,
+        )
         ceiling = self.credit_ceiling_spin.value()
         quality = (
             str(self.quality_combo.currentData() or self.quality_combo.currentText())
@@ -669,7 +950,10 @@ class ProjectEditorWidget(QWidget):
             count=self.count_spin.value(),
             quality=quality,
             background=background,
-            reference_images=refs,
+            reference_images=combined_refs,
+            shared_reference_images=shared_refs,
+            scene_reference_images=scene_refs,
+            scene_ref_first=scene_first,
             credit_ceiling=ceiling if ceiling > 0 else None,
         )
         return model_id, settings
@@ -802,15 +1086,97 @@ class ProjectEditorWidget(QWidget):
         if self._on_projects_changed:
             self._on_projects_changed()
 
+    def _add_shared_reference_image(self) -> None:
+        paths, _ = QFileDialog.getOpenFileNames(
+            self,
+            "Select Shared Reference Image(s) (Character / Background)",
+            "",
+            "Images (*.png *.jpg *.jpeg *.webp *.bmp);;All Files (*.*)",
+        )
+        existing = set(self._list_ref_paths(self.shared_ref_list))
+        for p in paths:
+            if p not in existing:
+                self._append_ref_item(self.shared_ref_list, p)
+                existing.add(p)
+
     def _add_reference_image(self) -> None:
         paths, _ = QFileDialog.getOpenFileNames(
             self,
-            "Select Reference Image(s)",
+            "Select Scene Reference Image(s)",
             "",
-            "Images (*.png *.jpg *.jpeg *.webp);;All Files (*.*)",
+            "Images (*.png *.jpg *.jpeg *.webp *.bmp);;All Files (*.*)",
         )
+        existing = set(self._list_ref_paths(self.ref_list))
         for p in paths:
-            self.ref_list.addItem(p)
+            if p not in existing:
+                self._append_ref_item(self.ref_list, p)
+                existing.add(p)
+
+    def _open_auto_match_dialog(self) -> None:
+        if not self._current_project:
+            return
+        model_id, settings = self._current_editor_settings()
+        spec = self._models_by_id.get(model_id)
+        supports_m2v = bool(spec and "m2v" in spec.mode_names)
+        shared_paths = self._list_ref_paths(self.shared_ref_list)
+        image_projects = self._project_service.list_projects(media_type="image")
+
+        dlg = AutoMatchReferencesDialog(
+            image_projects=image_projects,
+            current_mode=settings.mode,
+            supports_m2v=supports_m2v,
+            shared_count=len(shared_paths),
+            parent=self,
+        )
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            return
+
+        effective_mode = settings.mode
+        if dlg.switch_m2v_chk.isVisible() and dlg.switch_m2v_chk.isChecked() and supports_m2v:
+            effective_mode = "m2v"
+            self._select_or_insert_combo(self.mode_combo, "m2v")
+            # Re-read editor settings after switching mode to m2v
+            model_id, settings = self._current_editor_settings()
+            self._project_service.apply_settings_to_pending(
+                self._current_project.id,
+                model=model_id,
+                template_settings=settings,
+            )
+
+        max_refs = self._current_max_refs(model_id, effective_mode)
+        shared_to_sync = self._list_ref_paths(self.shared_ref_list) if dlg.sync_shared_chk.isChecked() else None
+
+        try:
+            result: ReferenceAssignmentResult = self._project_service.assign_ordered_scene_references(
+                self._current_project.id,
+                source_folder=dlg.source_folder,
+                source_image_project_id=dlg.source_image_project_id,
+                asset_repo=self._asset_repo,
+                match_mode=dlg.match_mode,
+                shared_references=shared_to_sync,
+                scene_ref_first=self.scene_ref_first_chk.isChecked(),
+                max_refs_per_scene=max_refs,
+                include_failed=dlg.include_failed_chk.isChecked(),
+            )
+        except Exception as exc:
+            QMessageBox.warning(self, "Auto-Match Failed", str(exc))
+            return
+
+        self._load_project(self._current_project.id, preserve_selection=True)
+        lines = [f"Matched and updated {result.updated_count} scene(s)."]
+        if dlg.sync_shared_chk.isChecked() and shared_to_sync:
+            lines.append(f"Synced {len(shared_to_sync)} shared reference(s) to each matched scene.")
+        if result.unmatched_scenes:
+            missing_preview = ", ".join(f"{n:03d}" for n in result.unmatched_scenes[:10])
+            suffix = "..." if len(result.unmatched_scenes) > 10 else ""
+            lines.append(f"No matching image found for scene(s): {missing_preview}{suffix}")
+        if result.warnings:
+            lines.append("")
+            lines.append("Warnings:")
+            lines.extend(result.warnings[:5])
+            if len(result.warnings) > 5:
+                lines.append(f"...and {len(result.warnings) - 5} more warning(s).")
+        QMessageBox.information(self, "Auto-Match Complete", "\n".join(lines))
 
     def _save_selected_scene(self) -> bool:
         if self._selected_job_id is None or not self._current_project:
@@ -820,6 +1186,16 @@ class ProjectEditorWidget(QWidget):
             QMessageBox.warning(self, "Validation", "Prompt cannot be empty.")
             return False
         model_id, settings = self._current_editor_settings()
+        max_refs = self._current_max_refs(model_id, settings.mode)
+        total_refs = len(settings.effective_reference_images())
+        if max_refs is not None and total_refs > max_refs:
+            QMessageBox.warning(
+                self,
+                "Too Many References",
+                f"Mode '{settings.mode}' on '{model_id}' allows at most {max_refs} reference image(s), "
+                f"but this scene has {total_refs}.",
+            )
+            return False
         try:
             self._project_service.update_scene(
                 self._selected_job_id,
@@ -837,17 +1213,28 @@ class ProjectEditorWidget(QWidget):
         if not self._current_project:
             return
         model_id, settings = self._current_editor_settings()
-        updated_count = 0
-        for job in self._scenes:
-            if job.status == JobStatus.PENDING:
-                self._project_service.update_scene(job.id, model=model_id, settings=settings)
-                updated_count += 1
-        self._load_project(self._current_project.id, preserve_selection=True)
-        QMessageBox.information(
-            self,
-            "Applied Settings",
-            f"Updated {updated_count} PENDING scene(s) with {model_id} ({settings.mode}, {settings.ratio}, {settings.resolution}, {settings.duration}s).",
+        updated_count = self._project_service.apply_settings_to_pending(
+            self._current_project.id,
+            model=model_id,
+            template_settings=settings,
         )
+        max_refs = self._current_max_refs(model_id, settings.mode)
+        self._load_project(self._current_project.id, preserve_selection=True)
+        msg = (
+            f"Updated {updated_count} PENDING scene(s) with {model_id} "
+            f"({settings.mode}, {settings.ratio}, {settings.resolution}, {settings.duration}s) "
+            f"and {len(settings.shared_reference_images)} shared reference(s).\n"
+            "Each scene's own per-scene image(s) were preserved."
+        )
+        if max_refs is not None:
+            over = [
+                j.scene_number
+                for j in self._scenes
+                if j.status == JobStatus.PENDING and len(j.settings.effective_reference_images()) > max_refs
+            ]
+            if over:
+                msg += f"\n\nWarning: {len(over)} scene(s) exceed mode '{settings.mode}' max {max_refs} ref(s)."
+        QMessageBox.information(self, "Applied Settings", msg)
 
     def _start_generation(self) -> None:
         if not self._current_project:

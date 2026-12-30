@@ -17,6 +17,7 @@ from dreamina_controller.adapters.dreamina import (
     OperationResource,
     OperationStatus,
     SubmissionResult,
+    UploadedResource,
 )
 from dreamina_controller.core.database import Database
 from dreamina_controller.core.events import EventBus
@@ -37,6 +38,10 @@ from dreamina_controller.services import (
     ProjectService,
     PromptImportItem,
     RecoveryService,
+)
+from dreamina_controller.utils import (
+    extract_scene_number_from_filename,
+    index_images_by_scene_number,
 )
 
 
@@ -366,6 +371,149 @@ class TestMilestone3SchedulerAndRecovery(unittest.TestCase):
         self.assertEqual(retried2.status, JobStatus.PENDING)
         self.assertEqual(retried2.retry_count, 1)
         self.assertEqual(len(self.job_repo.list_by_project(proj.id)), 2)
+
+    def test_layered_shared_and_ordered_scene_references_with_upload_cache(self) -> None:
+        root = Path(self.tmp_dir.name)
+        char_img = root / "character_hero.png"
+        bg_img = root / "bg_forest.png"
+        char_img.write_bytes(b"char-bytes")
+        bg_img.write_bytes(b"bg-bytes")
+
+        img_dir = root / "img_outputs"
+        img_dir.mkdir(parents=True, exist_ok=True)
+        sc1_img = img_dir / "scene_001.png"
+        sc1_alt = img_dir / "scene_001_job99.png"
+        sc3_img = img_dir / "scene_003.png"
+        sc1_img.write_bytes(b"sc1")
+        sc1_alt.write_bytes(b"sc1-alt")
+        sc3_img.write_bytes(b"sc3")
+
+        # Filename scene extraction prefers canonical scene_001 over scene_001_job99
+        self.assertEqual(extract_scene_number_from_filename("scene_001.png"), (1, 0))
+        self.assertEqual(extract_scene_number_from_filename("002_forest.webp"), (2, 2))
+        indexed = index_images_by_scene_number(img_dir)
+        self.assertEqual(indexed[1], sc1_img)
+        self.assertEqual(indexed[3], sc3_img)
+
+        # Create an Image Studio project with verified asset for Scene 1 & Scene 2
+        img_proj = self.project_service.create_project("Image Steps", img_dir, media_type="image")
+        img_jobs = self.job_repo.create_batch(
+            img_proj.id,
+            [
+                (1, "Img 1", "seedream_5.5", GenerationSettings(mode="t2i")),
+                (2, "Img 2", "seedream_5.5", GenerationSettings(mode="t2i")),
+            ],
+        )
+        sc2_img = img_dir / "scene_002.png"
+        sc2_img.write_bytes(b"sc2")
+        self.asset_repo.upsert(img_jobs[0].id, str(sc1_img), file_size=3, verified=True)
+        self.asset_repo.upsert(img_jobs[1].id, str(sc2_img), file_size=3, verified=True)
+
+        # Create Video Studio project with Scenes 1, 2, 3
+        vid_proj = self.project_service.create_project("Video Component Film", root / "vid_out", media_type="video")
+        vid_proj = self.project_repo.bind_dreamina_canvas(vid_proj.id, "canvas-comp-1")
+        assert vid_proj is not None
+        self.project_service.add_scenes(
+            vid_proj.id,
+            [
+                PromptImportItem("Scene 1 action", scene_number=1),
+                PromptImportItem("Scene 2 action", scene_number=2),
+                PromptImportItem("Scene 3 action", scene_number=3),
+            ],
+            default_model="seedance_2.0_fast",
+            default_settings=GenerationSettings(mode="m2v", ratio="16:9", resolution="720p", duration=5),
+        )
+
+        # Assign matched scene images from Image Studio Project + shared character & background
+        result = self.project_service.assign_ordered_scene_references(
+            vid_proj.id,
+            source_image_project_id=img_proj.id,
+            asset_repo=self.asset_repo,
+            match_mode="scene_number",
+            shared_references=[str(char_img), str(bg_img)],
+            scene_ref_first=False,
+            max_refs_per_scene=9,
+        )
+        # All 3 scenes matched (1 & 2 from verified assets, 3 from image project output_dir fallback)
+        self.assertEqual(result.updated_count, 3)
+        self.assertEqual(result.unmatched_scenes, ())
+        self.assertEqual(result.warnings, ())
+
+        # Apply updated settings & reorder scene_ref_first=True across PENDING without losing per-scene images
+        changed = self.project_service.apply_settings_to_pending(
+            vid_proj.id,
+            model="seedance_2.0",
+            template_settings=GenerationSettings(
+                mode="m2v",
+                ratio="16:9",
+                resolution="1080p",
+                duration=8,
+                shared_reference_images=[str(char_img), str(bg_img)],
+                scene_ref_first=True,
+            ),
+        )
+        self.assertEqual(changed, 3)
+
+        scenes = self.project_service.list_scenes(vid_proj.id)
+        self.assertEqual(
+            scenes[0].settings.effective_reference_images(),
+            [str(sc1_img), str(char_img), str(bg_img)],
+        )
+        self.assertEqual(
+            scenes[1].settings.effective_reference_images(),
+            [str(sc2_img), str(char_img), str(bg_img)],
+        )
+        self.assertEqual(
+            scenes[2].settings.effective_reference_images(),
+            [str(sc3_img), str(char_img), str(bg_img)],
+        )
+        self.assertEqual(scenes[1].settings.resolution, "1080p")
+
+        # Verify JobWorker caches shared uploads per canvas (2 shared + 3 per-scene = 5 uploads, not 9!)
+        upload_calls: list[str] = []
+
+        def fake_upload(canvas_id: str, file_path: str) -> UploadedResource:
+            upload_calls.append(Path(file_path).name)
+            return UploadedResource(
+                resource_id=f"res_{Path(file_path).stem}",
+                source_project_id=canvas_id,
+                media_type="image",
+            )
+
+        self.adapter.upload_image.side_effect = fake_upload
+        self.adapter.submit_video_job.side_effect = lambda **kw: SubmissionResult(
+            project_id=kw["project_id"],
+            node_id=f"node_{kw['title']}",
+            submit_id=kw["submit_id"],
+            state="accepted",
+        )
+
+        worker = JobWorker(
+            adapter=self.adapter,
+            project_repo=self.project_repo,
+            job_repo=self.job_repo,
+            state_machine=self.state_machine,
+        )
+        for j in scenes:
+            worker.submit_job(j.id)
+
+        self.assertEqual(len(upload_calls), 5)
+        self.assertEqual(upload_calls.count("character_hero.png"), 1)
+        self.assertEqual(upload_calls.count("bg_forest.png"), 1)
+        self.assertEqual(self.adapter.submit_video_job.call_count, 3)
+
+        submitted_refs_per_scene = [
+            call.kwargs["reference_resource_ids"]
+            for call in self.adapter.submit_video_job.call_args_list
+        ]
+        self.assertEqual(
+            submitted_refs_per_scene,
+            [
+                ["res_scene_001", "res_character_hero", "res_bg_forest"],
+                ["res_scene_002", "res_character_hero", "res_bg_forest"],
+                ["res_scene_003", "res_character_hero", "res_bg_forest"],
+            ],
+        )
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 import uuid
+from pathlib import Path
 from typing import Callable
 
 from dreamina_controller.adapters.dreamina import (
@@ -52,6 +53,54 @@ class JobWorker:
         self._event_bus = event_bus
         self._on_job_completed = on_job_completed
         self._canvas_lock = threading.Lock()
+        self._upload_lock = threading.Lock()
+        self._upload_cache: dict[tuple[str, str, int, int], str] = {}
+        self._inflight_uploads: dict[tuple[str, str, int, int], threading.Event] = {}
+
+    def _upload_reference_cached(self, canvas_id: str, ref_path: str) -> str:
+        """Upload a local reference file once per canvas (reused across scenes)."""
+        raw = str(ref_path).strip()
+        if raw.startswith("res:") or raw.startswith("node:"):
+            return raw
+
+        path = Path(raw)
+        try:
+            st = path.stat()
+            if not path.is_file():
+                return self._adapter.upload_image(canvas_id, raw).resource_id
+            cache_key = (canvas_id, str(path.resolve()), int(st.st_size), int(st.st_mtime_ns))
+        except OSError:
+            return self._adapter.upload_image(canvas_id, raw).resource_id
+
+        while True:
+            wait_event: threading.Event | None = None
+            is_owner = False
+            with self._upload_lock:
+                cached = self._upload_cache.get(cache_key)
+                if cached:
+                    return cached
+                existing_evt = self._inflight_uploads.get(cache_key)
+                if existing_evt is not None:
+                    wait_event = existing_evt
+                else:
+                    wait_event = threading.Event()
+                    self._inflight_uploads[cache_key] = wait_event
+                    is_owner = True
+
+            if not is_owner:
+                wait_event.wait(timeout=180)
+                continue
+
+            try:
+                uploaded = self._adapter.upload_image(canvas_id, raw)
+                with self._upload_lock:
+                    self._upload_cache[cache_key] = uploaded.resource_id
+                return uploaded.resource_id
+            finally:
+                with self._upload_lock:
+                    evt = self._inflight_uploads.pop(cache_key, None)
+                    if evt is not None:
+                        evt.set()
 
     def ensure_dreamina_canvas(self, project: Project) -> str:
         """Return existing Dreamina Canvas project_id or create and persist one atomically."""
@@ -121,10 +170,9 @@ class JobWorker:
 
         settings = job.settings
         uploaded_refs: list[str] = []
-        for ref_path in settings.reference_images:
+        for ref_path in settings.effective_reference_images():
             try:
-                uploaded = self._adapter.upload_image(canvas_id, ref_path)
-                uploaded_refs.append(uploaded.resource_id)
+                uploaded_refs.append(self._upload_reference_cached(canvas_id, ref_path))
             except CliAuthRequiredError as exc:
                 self._publish_auth_required(exc.message)
                 return self._state_machine.transition(

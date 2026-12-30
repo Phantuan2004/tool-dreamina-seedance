@@ -15,8 +15,13 @@ from dreamina_controller.models import (
     JobStatus,
     Project,
     ProjectStats,
+    compose_reference_images,
 )
-from dreamina_controller.repositories import JobRepository, ProjectRepository
+from dreamina_controller.repositories import AssetRepository, JobRepository, ProjectRepository
+from dreamina_controller.utils.file_manager import (
+    index_images_by_scene_number,
+    list_image_files,
+)
 
 
 SCENE_HEADER_RE = re.compile(r"^\s*scene\s+(\d+)\s*[:.\-]?\s*(.*)$", re.IGNORECASE)
@@ -31,6 +36,16 @@ class PromptImportItem:
     model: str | None = None
     settings: GenerationSettings | None = None
     reference_images: tuple[str, ...] = field(default_factory=tuple)
+
+
+@dataclass(frozen=True, slots=True)
+class ReferenceAssignmentResult:
+    """Summary returned when assigning ordered images to scenes by scene number."""
+
+    updated_count: int
+    matched_scenes: tuple[tuple[int, str], ...]
+    unmatched_scenes: tuple[int, ...]
+    warnings: tuple[str, ...] = ()
 
 
 class ProjectService:
@@ -129,6 +144,8 @@ class ProjectService:
                 if project.media_type == "image" and item_settings.mode == "t2v":
                     item_settings.mode = "t2i"
             else:
+                scene_refs = list(item.reference_images) if item.reference_images else list(base_settings.scene_reference_images)
+                shared_refs = list(base_settings.shared_reference_images)
                 item_settings = GenerationSettings(
                     mode=base_settings.mode,
                     ratio=base_settings.ratio,
@@ -137,12 +154,164 @@ class ProjectService:
                     count=base_settings.count,
                     quality=base_settings.quality,
                     background=base_settings.background,
-                    reference_images=list(item.reference_images or base_settings.reference_images),
+                    reference_images=compose_reference_images(
+                        shared_refs,
+                        scene_refs,
+                        scene_ref_first=base_settings.scene_ref_first,
+                    )
+                    if (shared_refs or scene_refs)
+                    else list(base_settings.reference_images),
+                    shared_reference_images=shared_refs,
+                    scene_reference_images=scene_refs,
+                    scene_ref_first=base_settings.scene_ref_first,
                     credit_ceiling=base_settings.credit_ceiling,
                 )
             batch.append((scene_num, prompt_text, item.model or default_model, item_settings))
 
         return self._job_repo.create_batch(project_id, batch)
+
+    def apply_settings_to_pending(
+        self,
+        project_id: int,
+        *,
+        model: str,
+        template_settings: GenerationSettings,
+    ) -> int:
+        """Apply model, parameters, and shared references to PENDING scenes while keeping per-scene images."""
+        pending = self._job_repo.list_by_project(project_id, status=JobStatus.PENDING)
+        updated_count = 0
+        shared_refs = list(template_settings.shared_reference_images)
+        for job in pending:
+            current = job.settings
+            preserved_scene_refs = list(current.scene_reference_images)
+            if not preserved_scene_refs and not current.shared_reference_images and current.reference_images:
+                # Preserve legacy per-scene references when migrating onto layered settings.
+                preserved_scene_refs = list(current.reference_images)
+
+            new_settings = GenerationSettings(
+                mode=template_settings.mode,
+                ratio=template_settings.ratio,
+                resolution=template_settings.resolution,
+                duration=template_settings.duration,
+                count=template_settings.count,
+                quality=template_settings.quality,
+                background=template_settings.background,
+                shared_reference_images=shared_refs,
+                scene_reference_images=preserved_scene_refs,
+                scene_ref_first=template_settings.scene_ref_first,
+                credit_ceiling=template_settings.credit_ceiling,
+            )
+            new_settings.sync_reference_images()
+            self.update_scene(job.id, model=model, settings=new_settings)
+            updated_count += 1
+        return updated_count
+
+    def assign_ordered_scene_references(
+        self,
+        project_id: int,
+        *,
+        source_folder: Path | str | None = None,
+        source_image_project_id: int | None = None,
+        asset_repo: AssetRepository | None = None,
+        match_mode: str = "scene_number",
+        shared_references: list[str] | tuple[str, ...] | None = None,
+        scene_ref_first: bool | None = None,
+        max_refs_per_scene: int | None = None,
+        include_failed: bool = False,
+    ) -> ReferenceAssignmentResult:
+        """Assign ordered per-scene reference images (matched by scene # or sequentially) to scenes."""
+        if source_folder is None and source_image_project_id is None:
+            raise ValueError("Either source_folder or source_image_project_id must be provided.")
+        if match_mode not in ("scene_number", "sequential"):
+            raise ValueError(f"Unsupported match_mode '{match_mode}'.")
+
+        allowed_statuses = (
+            {JobStatus.PENDING, JobStatus.FAILED, JobStatus.CANCELLED}
+            if include_failed
+            else {JobStatus.PENDING}
+        )
+        all_scenes = self._job_repo.list_by_project(project_id)
+        target_scenes = [j for j in all_scenes if j.status in allowed_statuses]
+
+        by_scene_num: dict[int, Path] = {}
+        sequential_files: list[Path] = []
+        if source_image_project_id is not None:
+            img_project = self._project_repo.get_by_id(source_image_project_id)
+            if img_project is None:
+                raise ValueError(f"Image project {source_image_project_id} not found.")
+            out_dir = Path(img_project.output_dir)
+            if out_dir.is_dir():
+                by_scene_num.update(index_images_by_scene_number(out_dir))
+                sequential_files = list_image_files(out_dir)
+
+            if asset_repo is not None:
+                img_jobs = {j.id: j for j in self._job_repo.list_by_project(source_image_project_id)}
+                asset_pairs: list[tuple[int, Path]] = []
+                for asset in asset_repo.list_by_project(source_image_project_id):
+                    img_job = img_jobs.get(asset.job_id)
+                    p = Path(asset.file_path)
+                    if img_job is not None and asset.verified and p.is_file():
+                        by_scene_num[img_job.scene_number] = p
+                        asset_pairs.append((img_job.scene_number, p))
+                if asset_pairs:
+                    asset_pairs.sort(key=lambda pair: pair[0])
+                    sequential_files = [pair[1] for pair in asset_pairs]
+        elif source_folder is not None:
+            folder_path = Path(source_folder)
+            by_scene_num = index_images_by_scene_number(folder_path)
+            sequential_files = list_image_files(folder_path)
+
+        matched: list[tuple[int, str]] = []
+        unmatched: list[int] = []
+        warnings: list[str] = []
+
+        for idx, job in enumerate(target_scenes):
+            chosen_path: Path | None = None
+            if match_mode == "scene_number":
+                chosen_path = by_scene_num.get(job.scene_number)
+            elif idx < len(sequential_files):
+                chosen_path = sequential_files[idx]
+
+            if chosen_path is None:
+                unmatched.append(job.scene_number)
+                continue
+
+            current = job.settings
+            shared = (
+                [str(r).strip() for r in shared_references if str(r).strip()]
+                if shared_references is not None
+                else list(current.shared_reference_images)
+            )
+            order_scene_first = current.scene_ref_first if scene_ref_first is None else bool(scene_ref_first)
+            updated_settings = GenerationSettings(
+                mode=current.mode,
+                ratio=current.ratio,
+                resolution=current.resolution,
+                duration=current.duration,
+                count=current.count,
+                quality=current.quality,
+                background=current.background,
+                shared_reference_images=shared,
+                scene_reference_images=[str(chosen_path)],
+                scene_ref_first=order_scene_first,
+                credit_ceiling=current.credit_ceiling,
+            )
+            updated_settings.sync_reference_images()
+            self.update_scene(job.id, settings=updated_settings)
+            matched.append((job.scene_number, str(chosen_path)))
+
+            if max_refs_per_scene is not None and len(updated_settings.reference_images) > max_refs_per_scene:
+                warnings.append(
+                    f"Scene {job.scene_number:03d}: {len(updated_settings.reference_images)} ref(s) "
+                    f"exceeds mode '{updated_settings.mode}' limit ({max_refs_per_scene})."
+                )
+
+        return ReferenceAssignmentResult(
+            updated_count=len(matched),
+            matched_scenes=tuple(matched),
+            unmatched_scenes=tuple(unmatched),
+            warnings=tuple(warnings),
+        )
 
     def update_scene(
         self,

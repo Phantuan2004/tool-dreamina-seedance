@@ -23,6 +23,28 @@ class JobStatus(str, Enum):
     CANCELLED = "CANCELLED"
 
 
+def compose_reference_images(
+    shared_refs: list[str] | tuple[str, ...],
+    scene_refs: list[str] | tuple[str, ...],
+    *,
+    scene_ref_first: bool = False,
+) -> list[str]:
+    """Combine shared and per-scene reference paths preserving order without duplicates."""
+    ordered = (
+        list(scene_refs) + list(shared_refs)
+        if scene_ref_first
+        else list(shared_refs) + list(scene_refs)
+    )
+    result: list[str] = []
+    seen: set[str] = set()
+    for item in ordered:
+        cleaned = str(item).strip()
+        if cleaned and cleaned not in seen:
+            seen.add(cleaned)
+            result.append(cleaned)
+    return result
+
+
 @dataclass(slots=True)
 class GenerationSettings:
     """Typed generation configuration persisted inside settings_json."""
@@ -35,9 +57,32 @@ class GenerationSettings:
     quality: str | None = None
     background: str | None = None
     reference_images: list[str] = field(default_factory=list)
+    shared_reference_images: list[str] = field(default_factory=list)
+    scene_reference_images: list[str] = field(default_factory=list)
+    scene_ref_first: bool = False
     credit_ceiling: int | None = None
 
+    def effective_reference_images(self) -> list[str]:
+        """Return the ordered reference list sent to Dreamina CLI."""
+        if self.shared_reference_images or self.scene_reference_images:
+            return compose_reference_images(
+                self.shared_reference_images,
+                self.scene_reference_images,
+                scene_ref_first=self.scene_ref_first,
+            )
+        return [str(r).strip() for r in self.reference_images if str(r).strip()]
+
+    def sync_reference_images(self) -> None:
+        """Keep legacy reference_images synchronized with layered reference lists."""
+        if self.shared_reference_images or self.scene_reference_images:
+            self.reference_images = compose_reference_images(
+                self.shared_reference_images,
+                self.scene_reference_images,
+                scene_ref_first=self.scene_ref_first,
+            )
+
     def to_json(self) -> str:
+        self.sync_reference_images()
         return json.dumps(asdict(self), ensure_ascii=False)
 
     @classmethod
@@ -45,6 +90,14 @@ class GenerationSettings:
         if raw is None or raw == "":
             return cls()
         data = json.loads(raw) if isinstance(raw, str) else dict(raw)
+        shared = [str(r).strip() for r in (data.get("shared_reference_images") or []) if str(r).strip()]
+        scene = [str(r).strip() for r in (data.get("scene_reference_images") or []) if str(r).strip()]
+        scene_first = bool(data.get("scene_ref_first", False))
+        legacy = [str(r).strip() for r in (data.get("reference_images") or []) if str(r).strip()]
+        if shared or scene:
+            combined = compose_reference_images(shared, scene, scene_ref_first=scene_first)
+        else:
+            combined = legacy
         return cls(
             mode=str(data.get("mode", "t2v")),
             ratio=str(data.get("ratio", "16:9")),
@@ -53,7 +106,10 @@ class GenerationSettings:
             count=int(data.get("count", 1)),
             quality=str(data["quality"]) if data.get("quality") else None,
             background=str(data["background"]) if data.get("background") else None,
-            reference_images=list(data.get("reference_images") or []),
+            reference_images=combined,
+            shared_reference_images=shared,
+            scene_reference_images=scene,
+            scene_ref_first=scene_first,
             credit_ceiling=data.get("credit_ceiling"),
         )
 

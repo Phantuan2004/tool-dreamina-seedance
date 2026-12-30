@@ -4,7 +4,16 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 from pathlib import Path
+
+
+IMAGE_EXTENSIONS = frozenset({".png", ".jpg", ".jpeg", ".webp", ".bmp"})
+_CANONICAL_SCENE_RE = re.compile(r"^(?:scene|canh|shot|frame)[_\-\s]*(\d+)$", re.IGNORECASE)
+_ANY_SCENE_RE = re.compile(r"(?:scene|canh|shot|frame)[_\-\s]*(\d+)", re.IGNORECASE)
+_LEADING_NUM_RE = re.compile(r"^(\d+)(?:[_\-\s].*)?$")
+_TRAILING_NUM_RE = re.compile(r"(\d+)$")
+_NATURAL_TOKEN_RE = re.compile(r"(\d+)")
 
 
 class FileConflictError(RuntimeError):
@@ -102,3 +111,67 @@ def _paths_equal(a: Path, b: Path) -> bool:
         return a.resolve() == b.resolve()
     except OSError:
         return os.path.normcase(str(a)) == os.path.normcase(str(b))
+
+
+def natural_sort_key(path: Path | str) -> tuple:
+    """Sort key ordering embedded numbers numerically (e.g. 1, 2, 10)."""
+    name = Path(path).name.lower()
+    return tuple(
+        (0, int(part)) if part.isdigit() else (1, part)
+        for part in _NATURAL_TOKEN_RE.split(name)
+        if part
+    )
+
+
+def extract_scene_number_from_filename(file_path: Path | str) -> tuple[int | None, int]:
+    """Extract scene number and match priority (lower is stronger) from filename stem.
+
+    Priority:
+    - 0: exact canonical stem like 'scene_001', 'canh_1', 'shot-02'
+    - 1: tagged prefix/substring like 'scene_001_job5'
+    - 2: leading number like '001' or '001_forest'
+    - 3: trailing number like 'frame_03' or 'img3'
+    """
+    stem = Path(file_path).stem.strip()
+    m = _CANONICAL_SCENE_RE.match(stem)
+    if m:
+        return int(m.group(1)), 0
+    m = _ANY_SCENE_RE.search(stem)
+    if m:
+        return int(m.group(1)), 1
+    m = _LEADING_NUM_RE.match(stem)
+    if m:
+        return int(m.group(1)), 2
+    m = _TRAILING_NUM_RE.search(stem)
+    if m:
+        return int(m.group(1)), 3
+    return None, 99
+
+
+def list_image_files(folder: Path | str) -> list[Path]:
+    """Return non-hidden image files inside folder sorted naturally by filename."""
+    root = Path(folder)
+    if not root.is_dir():
+        raise FileNotFoundError(f"Image folder not found: {root}")
+    files = [
+        p
+        for p in root.iterdir()
+        if p.is_file()
+        and not p.name.startswith(".")
+        and p.suffix.lower() in IMAGE_EXTENSIONS
+    ]
+    files.sort(key=natural_sort_key)
+    return files
+
+
+def index_images_by_scene_number(folder: Path | str) -> dict[int, Path]:
+    """Map scene_number -> best matching image Path in folder."""
+    best: dict[int, tuple[int, Path]] = {}
+    for file_path in list_image_files(folder):
+        scene_num, priority = extract_scene_number_from_filename(file_path)
+        if scene_num is None:
+            continue
+        prev = best.get(scene_num)
+        if prev is None or priority < prev[0]:
+            best[scene_num] = (priority, file_path)
+    return {scene_num: path for scene_num, (_, path) in best.items()}

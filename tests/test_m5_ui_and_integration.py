@@ -69,6 +69,20 @@ SAMPLE_MODELS_PAYLOAD = {
                         "types": [{"mediaType": "image", "min": 1, "max": 2}],
                     },
                 },
+                {
+                    "name": "m2v",
+                    "flags": [
+                        {"flag": "--prompt", "required": True, "minLength": 1, "maxLength": 4000},
+                        {"flag": "--ratio", "required": True, "values": ["16:9", "9:16"]},
+                        {"flag": "--resolution", "required": True, "values": ["480p", "720p"]},
+                        {"flag": "--duration", "required": True, "min": 4, "max": 15, "step": 1},
+                    ],
+                    "references": {
+                        "min": 0,
+                        "max": 9,
+                        "types": [{"mediaType": "image", "min": 0, "max": 9}],
+                    },
+                },
             ],
         }
     ]
@@ -583,6 +597,96 @@ class TestMilestone5UIAndIntegration(unittest.TestCase):
             self.adapter.submit_image_job.assert_called_once()
             self.assertEqual(self.adapter.submit_image_job.call_args.kwargs["quality"], "xhigh")
             self.assertTrue((self.root / "outputs" / "img" / "scene_001.png").is_file())
+        finally:
+            window.close()
+            window.deleteLater()
+            self.app.processEvents()
+
+    def test_video_studio_layered_shared_and_scene_refs_ui(self) -> None:
+        ref_dir = self.root / "refs"
+        ref_dir.mkdir(parents=True, exist_ok=True)
+        char_path = ref_dir / "char_monkey.png"
+        bg_path = ref_dir / "bg_jungle.png"
+        scene_folder = self.root / "ordered_scenes"
+        scene_folder.mkdir(parents=True, exist_ok=True)
+        s1_path = scene_folder / "scene_001.png"
+        s2_path = scene_folder / "scene_002.png"
+        for p in (char_path, bg_path, s1_path, s2_path):
+            p.write_bytes(b"img")
+
+        ctx = build_application_context(self.config, adapter=self.adapter)
+        vid_proj = ctx["project_service"].create_project(
+            "Multi Ref Film",
+            self.root / "outputs" / "film",
+            media_type="video",
+        )
+        ctx["project_service"].add_scenes(
+            vid_proj.id,
+            [
+                PromptImportItem("Monkey wakes up in the jungle", scene_number=1),
+                PromptImportItem("Monkey climbs the tall tree", scene_number=2),
+            ],
+            default_model="seedance_2.0_fast",
+        )
+
+        window = MainWindow(
+            config=ctx["config"],
+            db=ctx["db"],
+            event_bus=ctx["event_bus"],
+            adapter=ctx["adapter"],
+            project_service=ctx["project_service"],
+            generation_service=ctx["generation_service"],
+            download_service=ctx["download_service"],
+            recovery_service=ctx["recovery_service"],
+            scheduler=ctx["scheduler"],
+            job_repo=ctx["job_repo"],
+            asset_repo=ctx["asset_repo"],
+            settings_repo=ctx["settings_repo"],
+            auto_bootstrap=True,
+        )
+        window.show()
+        try:
+            _pump_events_until(
+                self.app,
+                lambda: window.video_studio_page.model_combo.count() > 0,
+            )
+            window.switch_page(1)
+            editor = window.video_studio_page
+
+            # Switch to m2v and add Shared References (character + background)
+            m2v_idx = editor.mode_combo.findData("m2v")
+            self.assertGreaterEqual(m2v_idx, 0)
+            editor.mode_combo.setCurrentIndex(m2v_idx)
+            editor._append_ref_item(editor.shared_ref_list, str(char_path))
+            editor._append_ref_item(editor.shared_ref_list, str(bg_path))
+
+            # Assign ordered scene images by scene number while syncing shared refs
+            res = ctx["project_service"].assign_ordered_scene_references(
+                vid_proj.id,
+                source_folder=scene_folder,
+                match_mode="scene_number",
+                shared_references=editor._list_ref_paths(editor.shared_ref_list),
+                scene_ref_first=False,
+                max_refs_per_scene=9,
+            )
+            self.assertEqual(res.updated_count, 2)
+
+            # Change duration and Apply Settings to Pending: must keep each scene's own image!
+            editor.duration_spin.setValue(10)
+            with patch.object(QMessageBox, "information"):
+                editor._apply_settings_to_pending()
+
+            self.assertEqual(editor.scene_table.rowCount(), 2)
+            self.assertIn("refs:2+1", editor.scene_table.item(0, 3).text())
+            self.assertIn("refs:2+1", editor.scene_table.item(1, 3).text())
+            self.assertIn("scene_001.png", editor.scene_table.item(0, 3).toolTip())
+            self.assertIn("scene_002.png", editor.scene_table.item(1, 3).toolTip())
+
+            # Selecting Scene 2 displays its own scene_002.png in ref_list and shared refs in shared_ref_list
+            editor.scene_table.selectRow(1)
+            self.app.processEvents()
+            self.assertEqual(editor._list_ref_paths(editor.shared_ref_list), [str(char_path), str(bg_path)])
+            self.assertEqual(editor._list_ref_paths(editor.ref_list), [str(s2_path)])
         finally:
             window.close()
             window.deleteLater()
