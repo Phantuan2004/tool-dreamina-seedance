@@ -86,15 +86,18 @@ dreamina-canvas auth account --format json
 
 ## 3. Cách chạy ứng dụng
 
-### Cách A: Chạy trực tiếp bản đóng gói Windows (`.exe`)
+### Cách A: Tải và chạy bản đóng gói độc lập trên Windows (`.exe`) — Khuyên dùng cho người dùng cuối
 
-Nếu đã có thư mục build `dist\DreaminaController\`, chỉ cần mở file:
+Bạn **không cần cài Python hay thư viện lập trình**. Chỉ cần làm theo 3 bước:
 
-```text
-dist\DreaminaController\DreaminaController.exe
-```
-
-*(Lưu ý: Giữ nguyên toàn bộ thư mục `dist\DreaminaController\` đi kèm `.exe`, không tách riêng file `.exe` ra ngoài.)*
+1. **Cài Dreamina Canvas CLI** (theo [Bước 1 ở mục 2](#bước-1-cài-đặt-dreamina-canvas-cli-windows-bản-native--không-cần-wsl)) — bắt buộc vì đây là backend thực thi lệnh tạo ảnh/video. *(Có thể đăng nhập ngay trong giao diện app ở màn hình `Tổng quan` / `Cài đặt` hoặc qua `dreamina-canvas auth login`).*
+2. **Tải file `DreaminaController.exe`** từ mục **Releases** trên GitHub:
+   - Truy cập: https://github.com/Phantuan2004/tool-dreamina-seedance/releases
+   - Chọn phiên bản mới nhất (ví dụ `v1.0.0`) và tải file **`DreaminaController.exe`** về máy.
+3. **Chạy trực tiếp**:
+   - Nhấp đúp vào `DreaminaController.exe` (file đơn độc lập, không cần giải nén hay giữ thư mục đi kèm, ẩn cửa sổ dòng lệnh).
+   - *Lưu ý Windows SmartScreen:* Lần đầu mở file `.exe` chưa ký số, nếu Windows hiện cảnh báo *"Windows protected your PC"*, hãy bấm **More info** → **Run anyway**.
+   - Lần đầu mở, phần mềm sẽ tự dò `dreamina-canvas.exe`. Nếu chưa nhận diện được, vào **Cài đặt (Settings)** → chọn thủ công file `dreamina-canvas.exe` (thường nằm ở `%USERPROFILE%\bin\dreamina-canvas.exe`) và bấm **Đăng nhập (Sign In)**.
 
 ### Cách B: Cài đặt & chạy từ mã nguồn (Source code)
 
@@ -237,13 +240,13 @@ Toàn bộ bộ test (M1–M5) sử dụng mock `DreaminaAdapter`, an toàn ch�
 
 > **Lưu ý:** `tests/test_m5_ui_and_integration.py` mặc định đặt `QT_QPA_PLATFORM=offscreen` để chạy headless. Nếu muốn test với cửa sổ hiển thị thật trên Windows, đặt `$env:QT_QPA_PLATFORM = "windows"` trước khi chạy.
 
-### Đóng gói Windows Executable bằng PyInstaller
+### Đóng gói Windows Executable độc lập (`--onefile`) bằng PyInstaller
 
 ```powershell
-.\.venv\Scripts\pyinstaller.exe --noconfirm DreaminaController.spec
+.\.venv\Scripts\pyinstaller.exe --noconfirm --clean DreaminaController.spec
 ```
 
-Kết quả build nằm tại `dist\DreaminaController\DreaminaController.exe`.
+Kết quả build là 1 file thực thi độc lập duy nhất tại `dist\DreaminaController.exe` (đã cấu hình `console=False` để ẩn cửa sổ dòng lệnh).
 
 ---
 
