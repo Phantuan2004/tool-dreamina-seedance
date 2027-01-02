@@ -1,0 +1,35 @@
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+.venv/
+venv/
+env/
+
+# Build & packaging outputs
+build/
+dist/
+*.manifest
+
+# Node / Electron (if any)
+node_modules/
+
+# Logs, local databases & runtime artifacts
+*.log
+*.db
+*.sqlite
+*.sqlite3
+logs/
+outputs/
+prototype/*.mp4
+prototype/*.png
+prototype/output/
+
+# IDE & OS temporary files
+.vscode/
+.idea/
+.pytest_cache/
+.DS_Store
+Thumbs.db

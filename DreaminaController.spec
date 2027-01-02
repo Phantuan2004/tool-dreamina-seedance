@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller spec for building DreaminaController.exe on Windows."""
+"""PyInstaller spec for building standalone single-file DreaminaController.exe on Windows."""
 
 from PyInstaller.utils.hooks import collect_submodules
 
@@ -22,22 +22,16 @@ pyz = PYZ(a.pure)
 exe = EXE(
     pyz,
     a.scripts,
+    a.binaries,
+    a.datas,
     [],
-    exclude_binaries=True,
     name="DreaminaController",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
     upx=True,
-    console=False,
-)
-
-coll = COLLECT(
-    exe,
-    a.binaries,
-    a.datas,
-    strip=False,
-    upx=True,
     upx_exclude=[],
-    name="DreaminaController",
+    runtime_tmpdir=None,
+    console=False,
+    disable_windowed_traceback=False,
 )
