@@ -416,7 +416,7 @@ class JobWorker:
             return self._state_machine.transition(
                 job.id,
                 JobStatus.FAILED,
-                resource_id=first.resource_id or job.resource_id,
+                resource_id=None,
                 error_message=detail,
                 reason="remote_resource_failed",
             )

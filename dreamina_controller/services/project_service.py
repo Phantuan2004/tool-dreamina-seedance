@@ -384,6 +384,26 @@ class ProjectService:
         return updated
 
     @staticmethod
+    def parse_pasted_prompts(text: str) -> list[PromptImportItem]:
+        """Parse pasted text into 1 or many PromptImportItem(s) without forcing line-splits on single prompts."""
+        raw = str(text or "").strip()
+        if not raw:
+            return []
+        if raw.startswith("[") or raw.startswith("{"):
+            try:
+                parsed = ProjectService._parse_json(raw)
+                if parsed:
+                    return parsed
+            except Exception:
+                pass
+        lines = raw.splitlines()
+        has_scene_headers = any(SCENE_HEADER_RE.match(line.strip()) for line in lines if line.strip())
+        has_blank_separator = ProjectService._has_internal_blank_lines(lines)
+        if has_scene_headers or has_blank_separator:
+            return ProjectService._parse_txt(raw)
+        return [PromptImportItem(prompt=raw)]
+
+    @staticmethod
     def parse_prompts_file(file_path: str | Path) -> list[PromptImportItem]:
         """Parse prompts from a .txt, .csv, or .json file."""
         path = Path(file_path)

@@ -184,6 +184,7 @@ class MainWindow(QMainWindow):
         self.monitor_page = GenerationMonitorWidget(
             project_service=self._project_service,
             job_repo=self._job_repo,
+            asset_repo=self._asset_repo,
             generation_service=self._generation_service,
             download_service=self._download_service,
             recovery_service=self._recovery_service,

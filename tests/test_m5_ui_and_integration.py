@@ -1151,6 +1151,191 @@ class TestMilestone5UIAndIntegration(unittest.TestCase):
                 window.deleteLater()
                 self.app.processEvents()
 
+    def test_monitor_preview_manual_regenerate_ref_thumbnails_and_auto_credit(self) -> None:
+        from PyQt6.QtGui import QImage
+        from dreamina_controller.models import GenerationSettings
+
+        img_ref = self.root / "ref_char.png"
+        qimg = QImage(32, 32, QImage.Format.Format_RGBA8888)
+        qimg.fill(0xFF3399FF)
+        self.assertTrue(qimg.save(str(img_ref), "PNG"))
+
+        out_img = self.root / "outputs" / "preview_img" / "scene_001.png"
+        out_img.parent.mkdir(parents=True, exist_ok=True)
+        self.assertTrue(qimg.save(str(out_img), "PNG"))
+
+        ctx = build_application_context(self.config, adapter=self.adapter)
+        img_proj = ctx["project_service"].create_project(
+            "Preview & Regen",
+            out_img.parent,
+            media_type="image",
+        )
+        jobs = ctx["project_service"].add_scenes(
+            img_proj.id,
+            [
+                PromptImportItem(
+                    "Verified image",
+                    scene_number=1,
+                    settings=GenerationSettings(
+                        mode="m2i",
+                        shared_reference_images=[str(img_ref)],
+                        scene_reference_images=[str(img_ref)],
+                        reference_images=[str(img_ref)],
+                        credit_ceiling=None,
+                    ),
+                ),
+                PromptImportItem("Failed scene", scene_number=2),
+            ],
+            default_model="seedream_5.5",
+        )
+        ctx["job_repo"].update_state(jobs[0].id, JobStatus.VERIFIED, task_id="sub-1", resource_id="res-1")
+        ctx["asset_repo"].upsert(jobs[0].id, str(out_img), file_size=out_img.stat().st_size, verified=True)
+        ctx["job_repo"].update_state(
+            jobs[1].id,
+            JobStatus.FAILED,
+            task_id="sub-fail",
+            resource_id="res-stale",
+            error_message="Remote error",
+        )
+
+        # Even if a preset had credit_ceiling, loading it must default credit_ceiling to Auto (0)
+        ctx["settings_repo"].set(
+            "studio_preset.image",
+            '{"model":"seedream_5.5","mode":"m2i","credit_ceiling":999}',
+        )
+
+        window = MainWindow(
+            config=ctx["config"],
+            db=ctx["db"],
+            event_bus=ctx["event_bus"],
+            adapter=ctx["adapter"],
+            project_service=ctx["project_service"],
+            generation_service=ctx["generation_service"],
+            download_service=ctx["download_service"],
+            recovery_service=ctx["recovery_service"],
+            scheduler=ctx["scheduler"],
+            job_repo=ctx["job_repo"],
+            asset_repo=ctx["asset_repo"],
+            settings_repo=ctx["settings_repo"],
+            auto_bootstrap=True,
+        )
+        try:
+            _pump_events_until(
+                self.app,
+                lambda: not window._workers
+                and not window.dashboard_page._workers
+                and not window.video_studio_page._workers
+                and not window.image_studio_page._workers,
+            )
+
+            # 1. Default credit ceiling is Auto (0) in both Image & Video studios
+            self.assertEqual(window.image_studio_page.credit_ceiling_spin.value(), 0)
+            self.assertEqual(window.video_studio_page.credit_ceiling_spin.value(), 0)
+
+            # 2. Image Studio displays thumbnails for both shared & per-scene references
+            window.image_studio_page.reload_projects(select_project_id=img_proj.id)
+            self.assertEqual(window.image_studio_page.shared_ref_list.count(), 1)
+            self.assertFalse(window.image_studio_page.shared_ref_list.item(0).icon().isNull())
+            self.assertEqual(window.image_studio_page.ref_list.count(), 1)
+            self.assertFalse(window.image_studio_page.ref_list.item(0).icon().isNull())
+
+            # 3. Generation Monitor preview shows image + link for VERIFIED scene
+            window.monitor_page.select_project(img_proj.id)
+            window.monitor_page.table.selectRow(0)
+            self.app.processEvents()
+            self.assertEqual(window.monitor_page.preview_stack.currentIndex(), 1)
+            self.assertIn("scene_001.png", window.monitor_page.preview_link_lbl.text())
+            self.assertTrue(window.monitor_page.preview_open_btn.isEnabled())
+            self.assertTrue(window.monitor_page.preview_copy_btn.isEnabled())
+
+            # 4. Manual regenerate resets FAILED job (even if stale resource_id was present) to PENDING
+            retried = ctx["generation_service"].retry_job(jobs[1].id, force_regenerate=True)
+            self.assertEqual(retried.status, JobStatus.PENDING)
+            self.assertIsNone(retried.task_id)
+            self.assertIsNone(retried.resource_id)
+        finally:
+            window.close()
+            window.deleteLater()
+            self.app.processEvents()
+
+    def test_monitor_separates_image_video_unknown_regen_and_multipaste(self) -> None:
+        ctx = build_application_context(self.config, adapter=self.adapter)
+        img_proj = ctx["project_service"].create_project(
+            "Sep Image",
+            self.root / "outputs" / "sep_img",
+            media_type="image",
+        )
+        vid_proj = ctx["project_service"].create_project(
+            "Sep Video",
+            self.root / "outputs" / "sep_vid",
+            media_type="video",
+        )
+        img_jobs = ctx["project_service"].add_scenes(
+            img_proj.id, [PromptImportItem("Img scene 1", scene_number=1)]
+        )
+        ctx["job_repo"].update_state(img_jobs[0].id, JobStatus.UNKNOWN, task_id="sub-unk-1", error_message="Timeout")
+
+        window = MainWindow(
+            config=ctx["config"],
+            db=ctx["db"],
+            event_bus=ctx["event_bus"],
+            adapter=ctx["adapter"],
+            project_service=ctx["project_service"],
+            generation_service=ctx["generation_service"],
+            download_service=ctx["download_service"],
+            recovery_service=ctx["recovery_service"],
+            scheduler=ctx["scheduler"],
+            job_repo=ctx["job_repo"],
+            asset_repo=ctx["asset_repo"],
+            settings_repo=ctx["settings_repo"],
+            auto_bootstrap=True,
+        )
+        try:
+            _pump_events_until(
+                self.app,
+                lambda: not window._workers
+                and not window.dashboard_page._workers
+                and not window.video_studio_page._workers
+                and not window.image_studio_page._workers,
+            )
+
+            # 1. Paste multiple scenes directly into Video Studio without importing a file
+            window.video_studio_page.reload_projects(select_project_id=vid_proj.id)
+            pasted = (
+                "Scene 1 · Style & Setting: 3D forest.\nOpening frame: Wide.\n\n"
+                "Scene 2 · Style & Setting: 3D beach.\nOpening frame: Close."
+            )
+            added = window.video_studio_page.add_scenes_from_text(pasted)
+            self.assertEqual(len(added), 2)
+            self.assertEqual([j.scene_number for j in added], [1, 2])
+
+            # Single multi-line prompt without Scene header stays 1 scene
+            added_single = window.video_studio_page.add_scenes_from_text(
+                "Style & Setting: Sunset.\nCharacters & Props: Boy."
+            )
+            self.assertEqual(len(added_single), 1)
+
+            # 2. Monitor separates Image and Video into independent panes
+            window.monitor_page.refresh_filters_and_table()
+            self.assertEqual(window.monitor_page.image_pane.table.rowCount(), 1)
+            self.assertEqual(window.monitor_page.video_pane.table.rowCount(), 3)
+
+            # 3. UNKNOWN scene is enabled for regenerate in Studio and regeneratable via retry_all_failed
+            window.image_studio_page.reload_projects(select_project_id=img_proj.id)
+            self.assertTrue(window.image_studio_page.regen_scene_btn.isEnabled())
+            count = ctx["generation_service"].retry_all_failed(
+                img_proj.id, include_unknown=True, force_regenerate=True
+            )
+            self.assertEqual(count, 1)
+            reloaded_unk = ctx["job_repo"].get_by_id(img_jobs[0].id)
+            assert reloaded_unk is not None
+            self.assertEqual(reloaded_unk.status, JobStatus.PENDING)
+            self.assertIsNone(reloaded_unk.task_id)
+        finally:
+            window.close()
+            window.deleteLater()
+            self.app.processEvents()
+
 
 if __name__ == "__main__":
     unittest.main()

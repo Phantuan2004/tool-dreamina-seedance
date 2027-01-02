@@ -7,8 +7,8 @@ import json
 from pathlib import Path
 from typing import Callable, Iterator
 
-from PyQt6.QtCore import Qt, QThread, QUrl
-from PyQt6.QtGui import QColor, QDesktopServices
+from PyQt6.QtCore import QSize, Qt, QThread, QUrl
+from PyQt6.QtGui import QColor, QDesktopServices, QIcon, QPixmap
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -467,7 +467,7 @@ class ProjectEditorWidget(QWidget):
         self.shared_hdr_lbl.setStyleSheet("font-size: 11px; color: #C7CDD6;")
         ref_layout.addWidget(self.shared_hdr_lbl)
         self.shared_ref_list = QListWidget()
-        self.shared_ref_list.setMaximumHeight(58)
+        self._configure_ref_thumbnail_list(self.shared_ref_list)
         ref_layout.addWidget(self.shared_ref_list)
 
         shared_btns = QHBoxLayout()
@@ -483,7 +483,7 @@ class ProjectEditorWidget(QWidget):
         self.scene_hdr_lbl.setStyleSheet("font-size: 11px; color: #C7CDD6; margin-top: 4px;")
         ref_layout.addWidget(self.scene_hdr_lbl)
         self.ref_list = QListWidget()
-        self.ref_list.setMaximumHeight(58)
+        self._configure_ref_thumbnail_list(self.ref_list)
         ref_layout.addWidget(self.ref_list)
 
         ref_btns = QHBoxLayout()
@@ -513,8 +513,12 @@ class ProjectEditorWidget(QWidget):
         self.save_scene_btn.clicked.connect(self._save_selected_scene)
         self.apply_all_btn = QPushButton()
         self.apply_all_btn.clicked.connect(self._apply_settings_to_pending)
+        self.regen_scene_btn = QPushButton()
+        self.regen_scene_btn.setEnabled(False)
+        self.regen_scene_btn.clicked.connect(self._regenerate_selected_scene)
         edit_btns.addWidget(self.save_scene_btn)
         edit_btns.addWidget(self.apply_all_btn)
+        edit_btns.addWidget(self.regen_scene_btn)
         right_layout.addLayout(edit_btns)
 
         self.start_gen_btn = QPushButton()
@@ -596,6 +600,7 @@ class ProjectEditorWidget(QWidget):
         self.scene_ref_first_chk.setToolTip(tr("studio.scene_ref_first_tip"))
         self.save_scene_btn.setText(tr("studio.save_scene"))
         self.apply_all_btn.setText(tr("studio.apply_pending"))
+        self.regen_scene_btn.setText(tr("studio.regenerate_scene"))
         self.start_gen_btn.setText(tr("studio.start_batch"))
 
         selected_job = next((j for j in self._scenes if j.id == self._selected_job_id), None)
@@ -888,9 +893,12 @@ class ProjectEditorWidget(QWidget):
             for ref in scene_refs:
                 self._append_ref_item(self.ref_list, ref)
 
-        editable = job.status in (JobStatus.PENDING, JobStatus.FAILED, JobStatus.CANCELLED)
+        editable = job.status in (JobStatus.PENDING, JobStatus.FAILED, JobStatus.UNKNOWN, JobStatus.CANCELLED)
         self.prompt_edit.setReadOnly(not editable)
         self.save_scene_btn.setEnabled(editable)
+        self.regen_scene_btn.setEnabled(
+            job.status in (JobStatus.FAILED, JobStatus.UNKNOWN, JobStatus.CANCELLED)
+        )
 
     def _populate_model_combo(self) -> None:
         current_model = self.model_combo.currentData() or self.model_combo.currentText()
@@ -1086,12 +1094,34 @@ class ProjectEditorWidget(QWidget):
         combo.setCurrentIndex(combo.count() - 1)
 
     @staticmethod
+    def _configure_ref_thumbnail_list(list_widget: QListWidget) -> None:
+        list_widget.setViewMode(QListWidget.ViewMode.IconMode)
+        list_widget.setIconSize(QSize(56, 56))
+        list_widget.setGridSize(QSize(78, 84))
+        list_widget.setResizeMode(QListWidget.ResizeMode.Adjust)
+        list_widget.setMovement(QListWidget.Movement.Static)
+        list_widget.setWordWrap(True)
+        list_widget.setMinimumHeight(96)
+        list_widget.setMaximumHeight(124)
+
+    @staticmethod
     def _append_ref_item(list_widget: QListWidget, file_path: str) -> None:
         cleaned = str(file_path).strip()
         if not cleaned:
             return
         name = Path(cleaned).name or cleaned
         item = QListWidgetItem(name)
+        p = Path(cleaned)
+        if p.is_file():
+            pix = QPixmap(str(p))
+            if not pix.isNull():
+                scaled = pix.scaled(
+                    56,
+                    56,
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation,
+                )
+                item.setIcon(QIcon(scaled))
         item.setData(Qt.ItemDataRole.UserRole, cleaned)
         item.setToolTip(cleaned)
         list_widget.addItem(item)
@@ -1151,7 +1181,7 @@ class ProjectEditorWidget(QWidget):
             "background": settings.background,
             "shared_reference_images": list(settings.shared_reference_images),
             "scene_ref_first": settings.scene_ref_first,
-            "credit_ceiling": settings.credit_ceiling,
+            "credit_ceiling": None,
         }
         self._settings_repo.set(self._preset_storage_key(), json.dumps(payload, ensure_ascii=False))
 
@@ -1167,6 +1197,7 @@ class ProjectEditorWidget(QWidget):
             if not model_id:
                 return False
             settings = GenerationSettings.from_json(data)
+            settings.credit_ceiling = None
         except Exception:
             return False
         self._apply_settings_to_controls(model_id, settings)
@@ -1430,18 +1461,17 @@ class ProjectEditorWidget(QWidget):
         except Exception as exc:
             QMessageBox.warning(self, tr("studio.dlg.import_failed"), str(exc))
 
-    def _add_scene(self) -> None:
+    def add_scenes_from_text(self, raw_text: str) -> list[GenerationJob]:
+        """Parse pasted text (1 or multiple scenes) and add all parsed scenes to current project."""
         if not self._current_project:
-            return
-        prompt, ok = QInputDialog.getMultiLineText(
-            self, tr("studio.add_scene"), tr("studio.dlg.add_scene_prompt")
-        )
-        if not ok or not prompt.strip():
-            return
+            return []
+        items = self._project_service.parse_pasted_prompts(raw_text)
+        if not items:
+            return []
         model_id, settings = self._batch_template_settings()
         added = self._project_service.add_scenes(
             self._current_project.id,
-            [PromptImportItem(prompt=prompt.strip())],
+            items,
             default_model=model_id,
             default_settings=settings,
             auto_duration_from_prompt=self._use_per_scene_duration(),
@@ -1453,6 +1483,35 @@ class ProjectEditorWidget(QWidget):
             self._load_project(self._current_project.id, preserve_selection=True)
         if self._on_projects_changed:
             self._on_projects_changed()
+        return added
+
+    def _add_scene(self) -> None:
+        if not self._current_project:
+            return
+        dlg = QDialog(self)
+        dlg.setWindowTitle(tr("studio.add_scene"))
+        dlg.resize(600, 380)
+        layout = QVBoxLayout(dlg)
+        hint_lbl = QLabel(tr("studio.dlg.paste_scenes_hint"))
+        hint_lbl.setWordWrap(True)
+        layout.addWidget(hint_lbl)
+        text_edit = QPlainTextEdit()
+        text_edit.setPlaceholderText(
+            "Scene 1 · Style & Setting: ...\nCharacters & Props: ...\n\nScene 2 · Style & Setting: ..."
+        )
+        layout.addWidget(text_edit, stretch=1)
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.accepted.connect(dlg.accept)
+        buttons.rejected.connect(dlg.reject)
+        layout.addWidget(buttons)
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            return
+        raw_text = text_edit.toPlainText().strip()
+        if not raw_text:
+            return
+        self.add_scenes_from_text(raw_text)
 
     def _delete_selected_scene(self) -> None:
         if self._selected_job_id is None or not self._current_project:
@@ -1572,6 +1631,17 @@ class ProjectEditorWidget(QWidget):
             if len(result.warnings) > 5:
                 lines.append(tr("automatch.more_warnings", count=len(result.warnings) - 5))
         QMessageBox.information(self, tr("automatch.complete_title"), "\n".join(lines))
+
+    def _regenerate_selected_scene(self) -> None:
+        if self._current_project is None or self._selected_job_id is None:
+            return
+        try:
+            self._generation_service.retry_job(self._selected_job_id, force_regenerate=True)
+            if not self._scheduler.is_running:
+                self._generation_service.start_batch(self._current_project.id)
+            self._load_project(self._current_project.id, preserve_selection=True)
+        except Exception as exc:
+            QMessageBox.warning(self, tr("monitor.dlg.retry_failed"), str(exc))
 
     def _save_selected_scene(self) -> bool:
         if self._selected_job_id is None or not self._current_project:

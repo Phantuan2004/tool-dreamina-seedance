@@ -5,23 +5,28 @@ from __future__ import annotations
 from pathlib import Path
 
 from PyQt6.QtCore import Qt, QThread, QUrl
-from PyQt6.QtGui import QColor, QDesktopServices
+from PyQt6.QtGui import QColor, QDesktopServices, QPixmap
 from PyQt6.QtWidgets import (
+    QApplication,
     QComboBox,
+    QGroupBox,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QMessageBox,
     QPushButton,
+    QSplitter,
+    QStackedWidget,
     QTableWidget,
     QTableWidgetItem,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
 
 from dreamina_controller.core.i18n import tr
 from dreamina_controller.models import GenerationJob, JobStatus
-from dreamina_controller.repositories import JobRepository
+from dreamina_controller.repositories import AssetRepository, JobRepository
 from dreamina_controller.scheduler import JobScheduler
 from dreamina_controller.services import DownloadService, GenerationService, ProjectService, RecoveryService
 from dreamina_controller.ui.async_worker import run_in_background
@@ -33,14 +38,19 @@ from dreamina_controller.ui.theme import (
 )
 
 
-class GenerationMonitorWidget(QWidget):
-    """Real-time job queue monitor with filtering, pause/resume, retry, and recovery controls."""
+class GenerationMonitorPane(QWidget):
+    """Single media-type (image or video) job queue monitor with preview and recovery controls."""
+
+    IMAGE_EXTENSIONS = frozenset({".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"})
+    VIDEO_EXTENSIONS = frozenset({".mp4", ".mov", ".webm", ".mkv", ".avi"})
 
     def __init__(
         self,
         *,
+        media_type: str,
         project_service: ProjectService,
         job_repo: JobRepository,
+        asset_repo: AssetRepository | None = None,
         generation_service: GenerationService,
         download_service: DownloadService,
         recovery_service: RecoveryService,
@@ -48,14 +58,20 @@ class GenerationMonitorWidget(QWidget):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
+        self._media_type = media_type
         self._project_service = project_service
         self._job_repo = job_repo
+        self._asset_repo = asset_repo
         self._generation_service = generation_service
         self._download_service = download_service
         self._recovery_service = recovery_service
         self._scheduler = scheduler
         self._workers: list[QThread] = []
         self._jobs: list[GenerationJob] = []
+        self._current_preview_path: str | None = None
+        self._media_player = None
+        self._audio_output = None
+        self._video_widget = None
 
         self._build_ui()
         self.retranslate_ui()
@@ -123,7 +139,9 @@ class GenerationMonitorWidget(QWidget):
             toolbar.addWidget(btn)
         root.addLayout(toolbar)
 
-        # Monitor Table
+        # Monitor Table + Compact Result Preview Panel
+        splitter = QSplitter(Qt.Orientation.Horizontal)
+
         self.table = QTableWidget(0, 7)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
@@ -138,12 +156,76 @@ class GenerationMonitorWidget(QWidget):
         hdr.setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)
         hdr.setSectionResizeMode(5, QHeaderView.ResizeMode.ResizeToContents)
         hdr.setSectionResizeMode(6, QHeaderView.ResizeMode.ResizeToContents)
-        root.addWidget(self.table, stretch=1)
+        self.table.itemSelectionChanged.connect(self._update_preview_panel)
+        splitter.addWidget(self.table)
+
+        self.preview_group = QGroupBox()
+        self.preview_group.setMinimumWidth(300)
+        self.preview_group.setMaximumWidth(420)
+        pv_layout = QVBoxLayout(self.preview_group)
+        pv_layout.setSpacing(8)
+
+        self.preview_scene_lbl = QLabel("-")
+        self.preview_scene_lbl.setStyleSheet("font-weight: 600;")
+        pv_layout.addWidget(self.preview_scene_lbl)
+
+        self.preview_stack = QStackedWidget()
+        self.preview_stack.setMinimumHeight(210)
+        self.preview_stack.setStyleSheet("background-color: #0D1117; border-radius: 6px;")
+
+        self.preview_placeholder_lbl = QLabel()
+        self.preview_placeholder_lbl.setObjectName("MutedLabel")
+        self.preview_placeholder_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.preview_placeholder_lbl.setWordWrap(True)
+        self.preview_placeholder_lbl.setContentsMargins(12, 12, 12, 12)
+        self.preview_stack.addWidget(self.preview_placeholder_lbl)
+
+        self.preview_image_lbl = QLabel()
+        self.preview_image_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.preview_image_lbl.setMinimumHeight(210)
+        self.preview_stack.addWidget(self.preview_image_lbl)
+
+        video_container = QWidget()
+        vc_layout = QVBoxLayout(video_container)
+        vc_layout.setContentsMargins(0, 0, 0, 0)
+        vc_layout.setSpacing(4)
+        self._init_video_player(vc_layout)
+        self.preview_stack.addWidget(video_container)
+
+        pv_layout.addWidget(self.preview_stack, stretch=1)
+
+        self.preview_link_lbl = QLabel("-")
+        self.preview_link_lbl.setOpenExternalLinks(True)
+        self.preview_link_lbl.setWordWrap(True)
+        pv_layout.addWidget(self.preview_link_lbl)
+
+        self.preview_meta_lbl = QLabel("-")
+        self.preview_meta_lbl.setObjectName("MutedLabel")
+        pv_layout.addWidget(self.preview_meta_lbl)
+
+        pv_btns = QHBoxLayout()
+        self.preview_open_btn = QPushButton()
+        self.preview_open_btn.clicked.connect(self._open_preview_file)
+        self.preview_open_btn.setEnabled(False)
+        self.preview_copy_btn = QPushButton()
+        self.preview_copy_btn.clicked.connect(self._copy_preview_path)
+        self.preview_copy_btn.setEnabled(False)
+        pv_btns.addWidget(self.preview_open_btn)
+        pv_btns.addWidget(self.preview_copy_btn)
+        pv_layout.addLayout(pv_btns)
+
+        splitter.addWidget(self.preview_group)
+        splitter.setStretchFactor(0, 7)
+        splitter.setStretchFactor(1, 3)
+        root.addWidget(splitter, stretch=1)
 
         # Bottom row action bar
         bottom = QHBoxLayout()
         self.retry_btn = QPushButton()
         self.retry_btn.clicked.connect(self._retry_selected)
+        self.regenerate_btn = QPushButton()
+        self.regenerate_btn.setObjectName("PrimaryButton")
+        self.regenerate_btn.clicked.connect(self._regenerate_selected)
         self.retry_all_btn = QPushButton()
         self.retry_all_btn.clicked.connect(self._retry_all_failed)
         self.redownload_btn = QPushButton()
@@ -160,6 +242,7 @@ class GenerationMonitorWidget(QWidget):
 
         for btn in (
             self.retry_btn,
+            self.regenerate_btn,
             self.retry_all_btn,
             self.redownload_btn,
             self.reconcile_btn,
@@ -178,7 +261,8 @@ class GenerationMonitorWidget(QWidget):
         if self.status_filter_combo.count() > 0:
             self.status_filter_combo.setItemText(0, tr("monitor.all_statuses"))
         if self.project_filter_combo.count() > 0 and self.project_filter_combo.itemData(0) is None:
-            self.project_filter_combo.setItemText(0, tr("monitor.all_projects"))
+            all_key = "monitor.all_images" if self._media_type == "image" else "monitor.all_videos"
+            self.project_filter_combo.setItemText(0, tr(all_key))
         self.start_btn.setText(tr("monitor.start_queue"))
         self.pause_btn.setText(tr("monitor.pause"))
         self.resume_btn.setText(tr("monitor.resume"))
@@ -197,12 +281,18 @@ class GenerationMonitorWidget(QWidget):
             ]
         )
         self.retry_btn.setText(tr("monitor.retry"))
+        self.regenerate_btn.setText(tr("monitor.regenerate"))
         self.retry_all_btn.setText(tr("monitor.retry_all_failed"))
         self.redownload_btn.setText(tr("monitor.redownload"))
         self.reconcile_btn.setText(tr("monitor.reconcile"))
         self.reset_unknown_btn.setText(tr("monitor.reset_unknown"))
         self.cancel_btn.setText(tr("monitor.cancel_job"))
         self.error_detail_btn.setText(tr("monitor.view_error"))
+        self.preview_group.setTitle(tr("monitor.preview.title"))
+        self.preview_open_btn.setText(tr("monitor.preview.open_file"))
+        self.preview_copy_btn.setText(tr("monitor.preview.copy_link"))
+        if self.video_play_btn is not None:
+            self.video_play_btn.setText(tr("monitor.preview.play"))
         self.refresh_table()
 
     def select_project(self, project_id: int) -> None:
@@ -210,11 +300,14 @@ class GenerationMonitorWidget(QWidget):
 
     def refresh_filters_and_table(self, select_project_id: int | None = None) -> None:
         current_id = select_project_id if select_project_id is not None else self.project_filter_combo.currentData()
-        projects = self._project_service.list_projects()
+        projects = [
+            p for p in self._project_service.list_projects() if p.media_type == self._media_type
+        ]
 
         self.project_filter_combo.blockSignals(True)
         self.project_filter_combo.clear()
-        self.project_filter_combo.addItem(tr("monitor.all_projects"), None)
+        all_key = "monitor.all_images" if self._media_type == "image" else "monitor.all_videos"
+        self.project_filter_combo.addItem(tr(all_key), None)
         target_idx = 0
         for idx, proj in enumerate(projects, start=1):
             self.project_filter_combo.addItem(proj.name, proj.id)
@@ -229,11 +322,17 @@ class GenerationMonitorWidget(QWidget):
         status_filter = self.status_filter_combo.currentData()
 
         if proj_id is not None:
-            jobs = self._project_service.list_scenes(int(proj_id), status=status_filter)
+            proj = self._project_service.get_project(int(proj_id))
+            jobs = (
+                self._project_service.list_scenes(int(proj_id), status=status_filter)
+                if proj and proj.media_type == self._media_type
+                else []
+            )
         else:
             all_jobs: list[GenerationJob] = []
             for p in self._project_service.list_projects():
-                all_jobs.extend(self._project_service.list_scenes(p.id, status=status_filter))
+                if p.media_type == self._media_type:
+                    all_jobs.extend(self._project_service.list_scenes(p.id, status=status_filter))
             jobs = all_jobs
 
         self._jobs = jobs
@@ -272,6 +371,157 @@ class GenerationMonitorWidget(QWidget):
                 self.table.setItem(row, col, item)
             if selected_id is not None and job.id == selected_id:
                 self.table.selectRow(row)
+        self._update_preview_panel()
+
+    def _init_video_player(self, layout: QVBoxLayout) -> None:
+        self.video_play_btn: QPushButton | None = None
+        try:
+            from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
+            from PyQt6.QtMultimediaWidgets import QVideoWidget
+
+            self._video_widget = QVideoWidget()
+            self._video_widget.setMinimumHeight(180)
+            self._audio_output = QAudioOutput(self)
+            self._media_player = QMediaPlayer(self)
+            self._media_player.setAudioOutput(self._audio_output)
+            self._media_player.setVideoOutput(self._video_widget)
+            layout.addWidget(self._video_widget, stretch=1)
+
+            self.video_play_btn = QPushButton()
+            self.video_play_btn.clicked.connect(self._toggle_video_playback)
+            layout.addWidget(self.video_play_btn)
+        except Exception:
+            self._video_widget = None
+            self._media_player = None
+            self._audio_output = None
+            fallback = QLabel("Video preview unavailable")
+            fallback.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            layout.addWidget(fallback, stretch=1)
+
+    def _stop_video_player(self) -> None:
+        if self._media_player is not None:
+            try:
+                self._media_player.stop()
+                self._media_player.setSource(QUrl())
+            except Exception:
+                pass
+        if self.video_play_btn is not None:
+            self.video_play_btn.setText(tr("monitor.preview.play"))
+
+    def _toggle_video_playback(self) -> None:
+        if self._media_player is None or self.video_play_btn is None:
+            return
+        try:
+            from PyQt6.QtMultimedia import QMediaPlayer
+
+            if self._media_player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
+                self._media_player.pause()
+                self.video_play_btn.setText(tr("monitor.preview.play"))
+            else:
+                self._media_player.play()
+                self.video_play_btn.setText(tr("monitor.preview.pause"))
+        except Exception:
+            pass
+
+    def hideEvent(self, event) -> None:  # type: ignore[override]
+        self._stop_video_player()
+        super().hideEvent(event)
+
+    def _resolve_asset_for_job(self, job: GenerationJob):
+        if self._asset_repo is None:
+            return None
+        return self._asset_repo.get_by_job_id(job.id)
+
+    def _update_preview_panel(self) -> None:
+        job = self._selected_job()
+        self._stop_video_player()
+        self._current_preview_path = None
+        self.preview_open_btn.setEnabled(False)
+        self.preview_copy_btn.setEnabled(False)
+
+        if job is None:
+            self.preview_scene_lbl.setText("-")
+            self.preview_link_lbl.setText("-")
+            self.preview_meta_lbl.setText("-")
+            self.preview_placeholder_lbl.setText(tr("monitor.preview.empty"))
+            self.preview_stack.setCurrentIndex(0)
+            return
+
+        proj = self._project_service.get_project(job.project_id)
+        kind_tag = "IMG" if proj and proj.media_type == "image" else "VID"
+        self.preview_scene_lbl.setText(f"Scene {job.scene_number:03d} [{kind_tag}] · {job.status.value}")
+
+        asset = self._resolve_asset_for_job(job)
+        if asset is None or not asset.file_path:
+            self.preview_link_lbl.setText("-")
+            self.preview_meta_lbl.setText(job.error_message[:120] if job.error_message else "-")
+            self.preview_placeholder_lbl.setText(
+                tr("monitor.preview.not_ready", status=job.status.value)
+            )
+            self.preview_stack.setCurrentIndex(0)
+            return
+
+        file_path = Path(asset.file_path)
+        if not file_path.is_file():
+            self.preview_link_lbl.setText(str(file_path))
+            self.preview_meta_lbl.setText("-")
+            self.preview_placeholder_lbl.setText(
+                tr("monitor.preview.missing_file", path=str(file_path))
+            )
+            self.preview_stack.setCurrentIndex(0)
+            return
+
+        self._current_preview_path = str(file_path)
+        self.preview_open_btn.setEnabled(True)
+        self.preview_copy_btn.setEnabled(True)
+        file_url = QUrl.fromLocalFile(str(file_path)).toString()
+        self.preview_link_lbl.setText(f'<a href="{file_url}" style="color: #58A6FF;">{file_path.name}</a>')
+        self.preview_link_lbl.setToolTip(str(file_path))
+
+        size_mb = file_path.stat().st_size / (1024 * 1024)
+        meta_parts = [f"{size_mb:.2f} MB"]
+        if asset.duration is not None and asset.duration > 0:
+            meta_parts.append(f"{asset.duration:.1f}s")
+        self.preview_meta_lbl.setText(" · ".join(meta_parts))
+
+        ext = file_path.suffix.lower()
+        if ext in self.IMAGE_EXTENSIONS:
+            pix = QPixmap(str(file_path))
+            if not pix.isNull():
+                scaled = pix.scaled(
+                    320,
+                    220,
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation,
+                )
+                self.preview_image_lbl.setPixmap(scaled)
+                self.preview_stack.setCurrentIndex(1)
+                return
+
+        if ext in self.VIDEO_EXTENSIONS and self._media_player is not None:
+            try:
+                self._media_player.setSource(QUrl.fromLocalFile(str(file_path)))
+                self._media_player.pause()
+                self.preview_stack.setCurrentIndex(2)
+                return
+            except Exception:
+                pass
+
+        self.preview_placeholder_lbl.setText(str(file_path.name))
+        self.preview_stack.setCurrentIndex(0)
+
+    def _open_preview_file(self) -> None:
+        if not self._current_preview_path:
+            return
+        QDesktopServices.openUrl(QUrl.fromLocalFile(self._current_preview_path))
+
+    def _copy_preview_path(self) -> None:
+        if not self._current_preview_path:
+            return
+        clipboard = QApplication.clipboard()
+        if clipboard is not None:
+            clipboard.setText(self._current_preview_path)
+            self.preview_copy_btn.setText(tr("monitor.preview.copied"))
 
     def _update_queue_label(self) -> None:
         running = self._scheduler.is_running
@@ -351,6 +601,18 @@ class GenerationMonitorWidget(QWidget):
             out.mkdir(parents=True, exist_ok=True)
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(out)))
 
+    def _regenerate_selected(self) -> None:
+        job = self._selected_job()
+        if not job:
+            return
+        try:
+            self._generation_service.retry_job(job.id, force_regenerate=True)
+            if not self._scheduler.is_running:
+                self._generation_service.start_batch(job.project_id)
+            self.refresh_table()
+        except Exception as exc:
+            QMessageBox.warning(self, tr("monitor.dlg.retry_failed"), str(exc))
+
     def _retry_selected(self) -> None:
         job = self._selected_job()
         if not job:
@@ -367,7 +629,17 @@ class GenerationMonitorWidget(QWidget):
         proj_id = self.project_filter_combo.currentData()
         pid = int(proj_id) if proj_id is not None else None
         try:
-            count = self._generation_service.retry_all_failed(pid)
+            if pid is not None:
+                count = self._generation_service.retry_all_failed(
+                    pid, include_unknown=True, force_regenerate=True
+                )
+            else:
+                count = 0
+                for p in self._project_service.list_projects():
+                    if p.media_type == self._media_type:
+                        count += self._generation_service.retry_all_failed(
+                            p.id, include_unknown=True, force_regenerate=True
+                        )
             if count == 0:
                 QMessageBox.information(
                     self, tr("monitor.retry_all_failed"), tr("monitor.dlg.no_failed_jobs")
@@ -457,3 +729,88 @@ class GenerationMonitorWidget(QWidget):
                 msg=msg,
             ),
         )
+
+
+class GenerationMonitorWidget(QWidget):
+    """Tabbed Generation Monitor separating Image and Video job queues."""
+
+    def __init__(
+        self,
+        *,
+        project_service: ProjectService,
+        job_repo: JobRepository,
+        asset_repo: AssetRepository | None = None,
+        generation_service: GenerationService,
+        download_service: DownloadService,
+        recovery_service: RecoveryService,
+        scheduler: JobScheduler,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self._project_service = project_service
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        self.media_tabs = QTabWidget()
+        self.image_pane = GenerationMonitorPane(
+            media_type="image",
+            project_service=project_service,
+            job_repo=job_repo,
+            asset_repo=asset_repo,
+            generation_service=generation_service,
+            download_service=download_service,
+            recovery_service=recovery_service,
+            scheduler=scheduler,
+        )
+        self.video_pane = GenerationMonitorPane(
+            media_type="video",
+            project_service=project_service,
+            job_repo=job_repo,
+            asset_repo=asset_repo,
+            generation_service=generation_service,
+            download_service=download_service,
+            recovery_service=recovery_service,
+            scheduler=scheduler,
+        )
+        self.media_tabs.addTab(self.image_pane, tr("monitor.tab.image"))
+        self.media_tabs.addTab(self.video_pane, tr("monitor.tab.video"))
+        root.addWidget(self.media_tabs)
+
+    def current_pane(self) -> GenerationMonitorPane:
+        return self.image_pane if self.media_tabs.currentIndex() == 0 else self.video_pane
+
+    def select_project(self, project_id: int) -> None:
+        proj = self._project_service.get_project(project_id)
+        if proj and proj.media_type == "image":
+            self.media_tabs.setCurrentWidget(self.image_pane)
+            self.image_pane.select_project(project_id)
+        else:
+            self.media_tabs.setCurrentWidget(self.video_pane)
+            self.video_pane.select_project(project_id)
+
+    def refresh_filters_and_table(self, select_project_id: int | None = None) -> None:
+        self.image_pane.refresh_filters_and_table(select_project_id=select_project_id)
+        self.video_pane.refresh_filters_and_table(select_project_id=select_project_id)
+        if select_project_id is not None:
+            proj = self._project_service.get_project(select_project_id)
+            if proj:
+                self.media_tabs.setCurrentWidget(
+                    self.image_pane if proj.media_type == "image" else self.video_pane
+                )
+
+    def refresh_table(self) -> None:
+        self.image_pane.refresh_table()
+        self.video_pane.refresh_table()
+
+    def retranslate_ui(self) -> None:
+        self.media_tabs.setTabText(0, tr("monitor.tab.image"))
+        self.media_tabs.setTabText(1, tr("monitor.tab.video"))
+        self.image_pane.retranslate_ui()
+        self.video_pane.retranslate_ui()
+
+    @property
+    def _workers(self) -> list[QThread]:
+        return self.image_pane._workers + self.video_pane._workers
+
+    def __getattr__(self, name: str):
+        return getattr(self.current_pane(), name)

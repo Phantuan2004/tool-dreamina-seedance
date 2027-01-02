@@ -48,30 +48,54 @@ class GenerationService:
     def stop_scheduler(self, wait: bool = True) -> None:
         self._scheduler.stop(wait=wait)
 
-    def retry_all_failed(self, project_id: int | None = None) -> int:
-        """Re-queue all FAILED jobs in a project (or globally) without creating duplicates."""
+    def retry_all_failed(
+        self,
+        project_id: int | None = None,
+        *,
+        include_unknown: bool = True,
+        force_regenerate: bool = True,
+    ) -> int:
+        """Re-queue all errored (FAILED / UNKNOWN) jobs in a project without creating duplicates."""
+        target_statuses = {JobStatus.FAILED}
+        if include_unknown:
+            target_statuses.add(JobStatus.UNKNOWN)
         jobs = self._job_repo.list_incomplete(project_id=project_id)
         retried = 0
         for job in jobs:
-            if job.status == JobStatus.FAILED:
-                self.retry_job(job.id)
+            if job.status in target_statuses:
+                self.retry_job(job.id, force_regenerate=force_regenerate)
                 retried += 1
         return retried
 
-    def retry_job(self, job_id: int) -> GenerationJob:
+    def retry_job(self, job_id: int, *, force_regenerate: bool = False) -> GenerationJob:
         """Retry a FAILED/UNKNOWN/CANCELLED job safely without creating duplicates."""
         job = self._job_repo.get_by_id(job_id)
         if job is None:
             raise ValueError(f"Job {job_id} not found.")
 
         if job.status == JobStatus.UNKNOWN:
+            if force_regenerate:
+                return self._state_machine.transition(
+                    job.id,
+                    JobStatus.PENDING,
+                    task_id=None,
+                    dreamina_node_id=None,
+                    resource_id=None,
+                    error_message=None,
+                    retry_count=job.retry_count + 1,
+                    reason="manual_regenerate_unknown",
+                )
             return self._recovery_service.reconcile_unknown_job(job.id)
 
         if job.status == JobStatus.CANCELLED:
             return self._state_machine.transition(
                 job.id,
                 JobStatus.PENDING,
+                task_id=None,
+                dreamina_node_id=None,
+                resource_id=None,
                 error_message=None,
+                retry_count=job.retry_count + 1,
                 reason="requeue_cancelled",
             )
 
@@ -80,9 +104,9 @@ class GenerationService:
                 f"Only FAILED, UNKNOWN, or CANCELLED jobs can be retried (current={job.status.value})."
             )
 
-        # If a terminal resource_id already exists, only the download failed:
-        # return to COMPLETED so we never regenerate or double-charge credits!
-        if job.resource_id:
+        # If a terminal resource_id already exists and regeneration was not forced,
+        # only the download failed: return to COMPLETED so we never double-charge credits!
+        if job.resource_id and not force_regenerate:
             return self._state_machine.transition(
                 job.id,
                 JobStatus.COMPLETED,
@@ -96,6 +120,7 @@ class GenerationService:
             JobStatus.PENDING,
             task_id=None,
             dreamina_node_id=None,
+            resource_id=None,
             error_message=None,
             retry_count=job.retry_count + 1,
             reason="manual_retry_failed",
