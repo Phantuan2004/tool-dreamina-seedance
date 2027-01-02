@@ -174,6 +174,24 @@ class TestMilestone3SchedulerAndRecovery(unittest.TestCase):
         plain_items = self.project_service.parse_prompts_file(plain_file)
         self.assertEqual([i.prompt for i in plain_items], ["Prompt A", "Prompt B", "Prompt C"])
 
+        # 4. Markdown (.md) with document title, headings, bullets, bold markers, and dividers
+        md_file = tmp / "prompts.md"
+        md_file.write_text(
+            "# Film Script Title\n\n"
+            "## Scene 1 · Style & Setting: 3D forest.\n"
+            "- **Characters & Props:** Hero monkey.\n"
+            "- **Opening frame:** Wide shot.\n\n"
+            "---\n\n"
+            "### **Scene 2:** Style & Setting: 3D beach.\n"
+            "Opening frame: Close-up.\n",
+            encoding="utf-8",
+        )
+        md_items = self.project_service.parse_prompts_file(md_file)
+        self.assertEqual(len(md_items), 2)
+        self.assertEqual([it.scene_number for it in md_items], [1, 2])
+        self.assertIn("Characters & Props: Hero monkey.", md_items[0].prompt)
+        self.assertIn("Opening frame: Close-up.", md_items[1].prompt)
+
     def test_batch_concurrency_one_and_pause_resume(self) -> None:
         proj = self.project_service.create_project("Batch", self.tmp_dir.name)
         jobs = self.project_service.add_scenes(

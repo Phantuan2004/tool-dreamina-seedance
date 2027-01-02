@@ -204,7 +204,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "studio.dlg.delete_project": "Delete Project",
         "studio.dlg.delete_project_confirm": "Delete project '{name}' and its local job records?",
         "studio.dlg.import_title": "Import Prompts",
-        "studio.dlg.import_filter": "Prompt Files (*.txt *.csv *.json);;All Files (*.*)",
+        "studio.dlg.import_filter": "Prompt Files (*.txt *.md *.markdown *.csv *.json);;Markdown Files (*.md *.markdown);;All Files (*.*)",
         "studio.dlg.import_empty": "No valid prompts found in file.",
         "studio.dlg.import_done": "Imported {count} scene(s).",
         "studio.dlg.import_done_filtered": (
@@ -566,7 +566,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "studio.dlg.delete_project": "Xóa dự án",
         "studio.dlg.delete_project_confirm": "Xóa dự án '{name}' và toàn bộ lịch sử tác vụ cục bộ?",
         "studio.dlg.import_title": "Nhập danh sách Prompt",
-        "studio.dlg.import_filter": "File Prompt (*.txt *.csv *.json);;Tất cả (*.*)",
+        "studio.dlg.import_filter": "File Prompt (*.txt *.md *.markdown *.csv *.json);;File Markdown (*.md *.markdown);;Tất cả (*.*)",
         "studio.dlg.import_empty": "Không tìm thấy prompt hợp lệ trong file.",
         "studio.dlg.import_done": "Đã nhập {count} phân cảnh.",
         "studio.dlg.import_done_filtered": (

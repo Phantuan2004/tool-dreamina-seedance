@@ -405,7 +405,7 @@ class ProjectService:
 
     @staticmethod
     def parse_prompts_file(file_path: str | Path) -> list[PromptImportItem]:
-        """Parse prompts from a .txt, .csv, or .json file."""
+        """Parse prompts from a .txt, .md, .markdown, .csv, or .json file."""
         path = Path(file_path)
         if not path.is_file():
             raise FileNotFoundError(f"Prompt file not found: {path}")
@@ -415,11 +415,44 @@ class ProjectService:
 
         if suffix == ".txt":
             return ProjectService._parse_txt(text)
+        if suffix in (".md", ".markdown"):
+            return ProjectService._parse_markdown(text)
         if suffix == ".csv":
             return ProjectService._parse_csv(text)
         if suffix == ".json":
             return ProjectService._parse_json(text)
-        raise ValueError(f"Unsupported prompt file extension '{suffix}'. Expected .txt, .csv, or .json.")
+        raise ValueError(
+            f"Unsupported prompt file extension '{suffix}'. Expected .txt, .md, .csv, or .json."
+        )
+
+    @staticmethod
+    def _parse_markdown(text: str) -> list[PromptImportItem]:
+        """Normalize Markdown headings/bullets/bold markers and parse into scenes."""
+        cleaned_lines: list[str] = []
+        raw_lines = text.splitlines()
+        in_code_fence = False
+        first_scene_idx: int | None = None
+
+        for raw in raw_lines:
+            s = raw.strip()
+            if s.startswith("```"):
+                in_code_fence = not in_code_fence
+                continue
+            if re.match(r"^(?:-{3,}|\*{3,}|_{3,})$", s):
+                cleaned_lines.append("")
+                continue
+            line = re.sub(r"^\s*(?:>{1,}\s*|#{1,6}\s*|[-*+]\s+)", "", raw)
+            line = line.replace("**", "").replace("__", "")
+            stripped = line.strip()
+            if first_scene_idx is None and stripped and SCENE_HEADER_RE.match(stripped):
+                first_scene_idx = len(cleaned_lines)
+            cleaned_lines.append(stripped)
+
+        if first_scene_idx is not None and first_scene_idx > 0:
+            # Drop document title / preamble headings before the first explicit Scene header.
+            cleaned_lines = cleaned_lines[first_scene_idx:]
+
+        return ProjectService._parse_txt("\n".join(cleaned_lines))
 
     @staticmethod
     def _parse_txt(text: str) -> list[PromptImportItem]:
